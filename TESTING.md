@@ -3,6 +3,19 @@
 Use a disposable test directory. Do not run destructive tests on real files.
 The source archive has no prebuilt native library or signing key.
 
+## GitHub Actions
+
+[Source checks](.github/workflows/checks.yml) runs on pushes and pull requests
+to `main`, or manually from the Actions tab. It runs the three host checks
+below, links Android resources and compiles Java with JDK 17 and Gradle 8.7.
+It does not assemble or sign an APK, build the Rust engine, or run device tests.
+
+To run the same Android checks locally with SDK 34 and Gradle 8.7 installed:
+
+```sh
+(cd app-project && gradle --no-daemon :app:processDebugResources :app:compileDebugJavaWithJavac)
+```
+
 ## Host checks
 
 The layout check parses XML and checks local resources and browser bindings.

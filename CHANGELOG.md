@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — source verification
+
+- Run browser, layout and JNI checks on GitHub Actions. Compile Android
+  resources and Java without assembling an APK.
+- Use the Gradle namespace as the single source of the app package.
+
 ## Unreleased — responsive browser
 
 - Arrange dual panes by available width without reloading folders on rotation.

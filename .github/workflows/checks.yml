@@ -1,0 +1,42 @@
+name: Source checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Use JDK 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Check browser layouts and JNI bindings
+        run: |
+          python3 scripts/check-layout.py
+          python3 scripts/check-jni.py
+
+      - name: Run browser tests
+        run: bash scripts/test-browser.sh
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+
+      - name: Compile Android resources and Java without packaging an APK
+        working-directory: app-project
+        run: gradle --no-daemon :app:processDebugResources :app:compileDebugJavaWithJavac
