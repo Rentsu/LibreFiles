@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/br_find"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:hint="@string/find"
+                android:inputType="text"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp"
+                android:maxLines="1"
+                android:imeOptions="actionNext" />
+            <EditText
+                android:id="@+id/br_replace"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:hint="@string/replace"
+                android:inputType="text"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp"
+                android:maxLines="1"
+                android:imeOptions="actionNext" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/br_prefix"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:hint="@string/prefix"
+                android:inputType="text"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp"
+                android:maxLines="1"
+                android:imeOptions="actionNext" />
+            <EditText
+                android:id="@+id/br_suffix"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:hint="@string/suffix"
+                android:inputType="text"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp"
+                android:maxLines="1"
+                android:imeOptions="actionNext" />
+        </LinearLayout>
+        <EditText
+            android:id="@+id/br_pattern"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/rename_pattern"
+            android:inputType="text"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp"
+            android:maxLines="1"
+            android:imeOptions="actionNext" />
+        <EditText
+            android:id="@+id/br_start"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/start_number"
+            android:inputType="number"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp"
+            android:maxLines="1"
+            android:imeOptions="actionDone" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <CheckBox
+                android:id="@+id/br_case"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/ignore_case"
+                android:checked="true"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp" />
+            <CheckBox
+                android:id="@+id/br_lower"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lowercase"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp" />
+            <CheckBox
+                android:id="@+id/br_upper"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/uppercase"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/br_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

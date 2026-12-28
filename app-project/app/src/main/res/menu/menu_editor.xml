@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/ed_save" android:title="Save" android:showAsAction="ifRoom" />
+    <item android:id="@+id/ed_undo" android:title="Undo" android:showAsAction="never" />
+    <item android:id="@+id/ed_redo" android:title="Redo" android:showAsAction="never" />
+    <item android:id="@+id/ed_search" android:title="Find" android:showAsAction="never" />
+    <item android:id="@+id/ed_replace" android:title="Replace" android:showAsAction="never" />
+    <item android:id="@+id/ed_goto" android:title="Go to line" android:showAsAction="never" />
+    <item android:id="@+id/ed_encoding" android:title="Encoding" android:showAsAction="never" />
+    <item android:id="@+id/ed_wrap" android:title="Toggle wrap" android:showAsAction="never" />
+    <item android:id="@+id/ed_font" android:title="Font size" android:showAsAction="never" />
+    <item android:id="@+id/ed_save_as" android:title="Save as" android:showAsAction="never" />
+</menu>

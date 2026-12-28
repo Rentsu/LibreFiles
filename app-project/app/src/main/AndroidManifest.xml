@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.librefiles.app">
+
+    <!-- Legacy external storage (up to Android 10); scoped on 11+ via MANAGE_EXTERNAL_STORAGE below. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <!-- All-files access on Android 11+; user grants it in system settings. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage"
+        xmlns:tools="http://schemas.android.com/tools" />
+    <!-- SAF needs no permission beyond the user's tree grant. MediaStore queries need none. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission"
+        xmlns:tools="http://schemas.android.com/tools" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.LibreFiles"
+        android:allowBackup="false"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true">
+
+        <activity android:name=".MainActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".TextEditorActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize" />
+
+        <activity android:name=".HexEditorActivity" android:exported="false"
+            android:configChanges="orientation|screenSize" />
+
+        <activity android:name=".ArchiveActivity" android:exported="false"
+            android:configChanges="orientation|screenSize" />
+
+        <activity android:name=".ApkInfoActivity" android:exported="false"
+            android:configChanges="orientation|screenSize" />
+
+        <activity android:name=".StorageAnalysisActivity" android:exported="false" />
+        <activity android:name=".DuplicatesActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+
+        <provider android:name=".LibreFilesProvider"
+            android:authorities="io.librefiles.app.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

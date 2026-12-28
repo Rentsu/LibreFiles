@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/hex_search" android:title="Search bytes" android:showAsAction="ifRoom" />
+    <item android:id="@+id/hex_goto" android:title="Go to offset" android:showAsAction="never" />
+    <item android:id="@+id/hex_refresh" android:title="Refresh" android:showAsAction="never" />
+</menu>

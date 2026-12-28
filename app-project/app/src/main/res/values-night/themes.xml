@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LibreFiles" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lf_background_dark</item>
+        <item name="android:colorBackground">@color/lf_background_dark</item>
+        <item name="android:statusBarColor">@color/lf_footer_dark</item>
+        <item name="android:navigationBarColor">@color/lf_footer_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/lf_text_dark</item>
+        <item name="android:textColorSecondary">@color/lf_text_secondary_dark</item>
+        <item name="android:colorError">@color/lf_error_dark</item>
+    </style>
+</resources>

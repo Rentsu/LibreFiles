@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="search_modes">
+        <item>Substring</item>
+        <item>Wildcard (*, ?)</item>
+        <item>Extension</item>
+    </string-array>
+    <!-- Paired in the same order as SortOrder and NativeEngine.listDir. -->
+    <string-array name="folder_sort_orders">
+        <item>Name: A–Z</item>
+        <item>Name: Z–A</item>
+        <item>Size: smallest first</item>
+        <item>Size: largest first</item>
+        <item>Modified: newest first</item>
+        <item>Modified: oldest first</item>
+        <item>Extension: A–Z</item>
+        <item>Extension: Z–A</item>
+    </string-array>
+    <string-array name="accent_names">
+        <item>Blue</item>
+        <item>Teal</item>
+        <item>Purple</item>
+        <item>Orange</item>
+        <item>Red</item>
+        <item>Green</item>
+    </string-array>
+</resources>

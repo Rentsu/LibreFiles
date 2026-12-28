@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.librefiles.app'
+    compileSdk 34
+    ndkVersion '26.3.11579264'
+
+    defaultConfig {
+        applicationId "io.librefiles.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+
+        // ARM64 only by design (see README).
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    // The Rust engine is built by scripts/build-apk.sh into src/main/jniLibs.
+    // No externalNativeBuild here on purpose: cargo is the source of truth.
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/LICENSE.txt']
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// Zero dependencies: framework APIs + our own JNI engine only.
+dependencies {
+}

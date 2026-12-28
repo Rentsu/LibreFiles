@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LibreFiles" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lf_background_light</item>
+        <item name="android:colorBackground">@color/lf_background_light</item>
+        <item name="android:statusBarColor">@color/lf_footer_light</item>
+        <item name="android:navigationBarColor">@color/lf_footer_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">@color/lf_text_light</item>
+        <item name="android:textColorSecondary">@color/lf_text_secondary_light</item>
+        <item name="android:colorError">@color/lf_error_light</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.LibreFiles.Light">
+        <item name="android:windowBackground">@color/lf_background_light</item>
+        <item name="android:colorBackground">@color/lf_background_light</item>
+        <item name="android:statusBarColor">@color/lf_footer_light</item>
+        <item name="android:navigationBarColor">@color/lf_footer_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.LibreFiles.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lf_background_dark</item>
+        <item name="android:colorBackground">@color/lf_background_dark</item>
+        <item name="android:statusBarColor">@color/lf_footer_dark</item>
+        <item name="android:navigationBarColor">@color/lf_footer_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/lf_text_dark</item>
+        <item name="android:textColorSecondary">@color/lf_text_secondary_dark</item>
+        <item name="android:colorError">@color/lf_error_dark</item>
+    </style>
+
+    <style name="Theme.LibreFiles.Oled" parent="Theme.LibreFiles.Dark">
+        <item name="android:windowBackground">@color/lf_background_oled</item>
+        <item name="android:colorBackground">@color/lf_background_oled</item>
+        <item name="android:statusBarColor">@color/lf_background_oled</item>
+        <item name="android:navigationBarColor">@color/lf_background_oled</item>
+    </style>
+
+    <style name="Accent_Blue">
+        <item name="android:colorAccent">#2962FF</item>
+        <item name="android:colorPrimary">#2962FF</item>
+        <item name="android:colorPrimaryDark">#1565C0</item>
+    </style>
+    <style name="Accent_Teal">
+        <item name="android:colorAccent">#00897B</item>
+        <item name="android:colorPrimary">#00897B</item>
+        <item name="android:colorPrimaryDark">#00695C</item>
+    </style>
+    <style name="Accent_Purple">
+        <item name="android:colorAccent">#6A1B9A</item>
+        <item name="android:colorPrimary">#6A1B9A</item>
+        <item name="android:colorPrimaryDark">#4A148C</item>
+    </style>
+    <style name="Accent_Orange">
+        <item name="android:colorAccent">#EF6C00</item>
+        <item name="android:colorPrimary">#EF6C00</item>
+        <item name="android:colorPrimaryDark">#E65100</item>
+    </style>
+    <style name="Accent_Red">
+        <item name="android:colorAccent">#C62828</item>
+        <item name="android:colorPrimary">#C62828</item>
+        <item name="android:colorPrimaryDark">#B71C1C</item>
+    </style>
+    <style name="Accent_Green">
+        <item name="android:colorAccent">#2E7D32</item>
+        <item name="android:colorPrimary">#2E7D32</item>
+        <item name="android:colorPrimaryDark">#1B5E20</item>
+    </style>
+</resources>

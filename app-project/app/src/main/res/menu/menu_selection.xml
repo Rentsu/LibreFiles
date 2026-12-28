@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_copy"
+        android:title="@string/copy"
+        android:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_move"
+        android:title="@string/move"
+        android:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_delete"
+        android:title="@string/delete"
+        android:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_rename"
+        android:title="@string/rename"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_compress"
+        android:title="@string/compress"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_hash"
+        android:title="@string/checksums"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_properties"
+        android:title="@string/properties"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_share"
+        android:title="@string/share"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_bookmark"
+        android:title="@string/bookmark"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_copy_paths"
+        android:title="@string/copy_paths"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_select_all"
+        android:title="@string/select_visible"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/action_invert_selection"
+        android:title="@string/invert_selection"
+        android:showAsAction="never" />
+</menu>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lf_background_light">#FAFAFA</color>
+    <color name="lf_background_dark">#121212</color>
+    <color name="lf_background_oled">#000000</color>
+    <color name="lf_surface_light">#FFFFFF</color>
+    <color name="lf_surface_dark">#1E1E1E</color>
+    <color name="lf_text_light">#1C1B1F</color>
+    <color name="lf_text_dark">#E3E2E6</color>
+    <color name="lf_text_secondary_light">#515660</color>
+    <color name="lf_text_secondary_dark">#B9BDCA</color>
+    <color name="lf_footer_light">#EEEFF3</color>
+    <color name="lf_footer_dark">#22242B</color>
+    <color name="lf_paste_background">#2626A69A</color>
+    <color name="lf_pane_divider">#66888888</color>
+    <color name="lf_crumb_background">#147B8CE0</color>
+    <color name="lf_selection_background">#267B8CE0</color>
+    <color name="lf_tile_tool">#305C9CE6</color>
+    <color name="lf_tile_folder">#407B8CE0</color>
+    <color name="lf_tile_picture">#3526A69A</color>
+    <color name="lf_tile_video">#35EF6C00</color>
+    <color name="lf_tile_audio">#35AB47BC</color>
+    <color name="lf_tile_archive">#40E0A23C</color>
+    <color name="lf_tile_document">#35EC5F67</color>
+    <color name="lf_tile_file">#3590A4AE</color>
+    <color name="lf_error_light">#B71C1C</color>
+    <color name="lf_error_dark">#FF9B9B</color>
+</resources>

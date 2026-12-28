@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <EditText
+            android:id="@+id/archive_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/archive_name"
+            android:inputType="text"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp"
+            android:maxLines="1" />
+        <RadioGroup
+            android:id="@+id/archive_format"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp">
+            <RadioButton
+                android:id="@+id/format_zip"
+                android:checked="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/format_zip"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp" />
+            <RadioButton
+                android:id="@+id/format_targz"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/format_targz"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp" />
+            <RadioButton
+                android:id="@+id/format_7z"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/format_7z"
+                android:minHeight="@dimen/touch_target"
+                android:textSize="16sp" />
+        </RadioGroup>
+        <TextView
+            android:id="@+id/archive_level_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="14sp"
+            android:layout_marginTop="8dp" />
+        <SeekBar
+            android:id="@+id/archive_level"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target" />
+        <CheckBox
+            android:id="@+id/archive_encrypted"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/password_protected"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp" />
+        <EditText
+            android:id="@+id/archive_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/password"
+            android:inputType="textPassword"
+            android:visibility="gone"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp"
+            android:maxLines="1" />
+    </LinearLayout>
+</ScrollView>

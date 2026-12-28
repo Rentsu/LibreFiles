@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/arc_extract_all" android:title="Extract all" android:showAsAction="ifRoom" />
+    <item android:id="@+id/arc_extract_selected" android:title="Extract selected" android:showAsAction="never" />
+    <item android:id="@+id/arc_verify" android:title="Integrity check" android:showAsAction="never" />
+    <item android:id="@+id/arc_reload" android:title="Reload" android:showAsAction="never" />
+</menu>

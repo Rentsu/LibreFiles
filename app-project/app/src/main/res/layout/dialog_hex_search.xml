@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <EditText
+        android:id="@+id/hex_search_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/hex_search_hint"
+        android:inputType="text"
+        android:typeface="monospace"
+        android:minHeight="@dimen/touch_target"
+        android:textSize="16sp"
+        android:maxLines="1" />
+    <RadioGroup
+        android:id="@+id/hex_search_mode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <RadioButton
+            android:id="@+id/hex_search_hex"
+            android:checked="true"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/hex"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp" />
+        <RadioButton
+            android:id="@+id/hex_search_ascii"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/ascii"
+            android:minHeight="@dimen/touch_target"
+            android:textSize="16sp" />
+    </RadioGroup>
+</LinearLayout>
