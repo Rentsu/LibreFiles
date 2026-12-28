@@ -18,6 +18,7 @@ import android.widget.SearchView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -391,7 +392,7 @@ public class PaneView extends LinearLayout {
         });
     }
 
-    private void loadSaf(String location) {
+    private void loadSaf(String location) throws FileNotFoundException {
         List<SafAccess.SafEntry> children = SafAccess.listChildren(getContext(), location);
         List<FileEntry> files = new ArrayList<>();
         for (SafAccess.SafEntry item : children) {

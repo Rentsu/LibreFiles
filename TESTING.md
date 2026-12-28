@@ -40,6 +40,8 @@ The device tests below require a separate Android build.
 
 ## Android smoke tests
 
+- Revoke access to a test SAF tree and refresh its pane. Expect an error
+  instead of a crash or stale entries. Check the other pane is still usable.
 - Open two different folders. Change Sort by in either pane. Verify both update,
   folders stay first, and an active filter is retained. Repeat for an SAF tree.
   Check the saved sort choice after restarting the app.
