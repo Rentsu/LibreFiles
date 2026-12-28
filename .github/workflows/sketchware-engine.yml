@@ -1,0 +1,62 @@
+name: Sketchware ARM64 engine
+
+on:
+  push:
+    branches: [sketchware-arm64]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check source and host tests
+        run: |
+          python3 scripts/check-jni.py
+          python3 scripts/check-layout.py
+          bash scripts/test-browser.sh
+          (cd engine && cargo test --locked -p lf-core)
+
+      - name: Compile the Rust library only
+        run: |
+          rustup target add aarch64-linux-android
+          ndk="$ANDROID_HOME/ndk/26.3.11579264"
+          if [[ ! -d "$ndk" ]]; then
+            sdkmanager "ndk;26.3.11579264"
+          fi
+          bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android26-clang"
+          export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+          export AR_aarch64_linux_android="$bin/llvm-ar"
+          cd engine
+          cargo build --locked -p lf-jni --target aarch64-linux-android --release
+
+      - name: Verify architecture and JNI exports
+        run: |
+          so=engine/target/aarch64-linux-android/release/liblibrefiles.so
+          readelf -h "$so" | grep -E 'Machine:.*AArch64'
+          readelf -h "$so" | grep -E 'Type:.*DYN'
+          python3 - "$so" <<'PY'
+          import pathlib, re, subprocess, sys
+          java = pathlib.Path('app-project/app/src/main/java/io/librefiles/app/engine/NativeEngine.java').read_text()
+          names = set(re.findall(r'public static native \S+ (\w+)\(', java))
+          output = subprocess.check_output(['nm', '-D', '--defined-only', sys.argv[1]], text=True)
+          exports = set(re.findall(r'\bJava_io_librefiles_app_engine_NativeEngine_(\w+)', output))
+          if not names or names != exports:
+              sys.exit(f'JNI mismatch: {sorted(names ^ exports)}')
+          print(f'Verified {len(exports)} exported JNI methods')
+          PY
+          sha256sum "$so"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: librefiles-arm64-v8a
+          path: engine/target/aarch64-linux-android/release/liblibrefiles.so
+          if-no-files-found: error
+          retention-days: 7
