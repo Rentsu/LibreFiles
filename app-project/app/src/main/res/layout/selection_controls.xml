@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/selection_controls"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="?android:attr/colorBackground"
+    android:paddingVertical="4dp"
+    android:visibility="gone">
+
+    <ImageButton
+        android:id="@+id/action_select_all"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_all"
+        android:contentDescription="@string/select_visible" />
+
+    <ImageButton
+        android:id="@+id/action_invert_selection"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_invert"
+        android:contentDescription="@string/invert_selection" />
+
+    <ImageButton
+        android:id="@+id/selection_clear"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_close"
+        android:contentDescription="@string/clear_selection" />
+
+    <ImageButton
+        android:id="@+id/selection_actions"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_actions"
+        android:contentDescription="@string/file_actions" />
+
+    <ImageButton
+        android:id="@+id/selection_more"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_more"
+        android:contentDescription="@string/more_actions" />
+</LinearLayout>

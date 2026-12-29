@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="touch_target">48dp</dimen>
-    <dimen name="file_row_height">60dp</dimen>
-    <dimen name="file_icon_size">36dp</dimen>
+    <dimen name="file_row_height">48dp</dimen>
+    <dimen name="file_icon_size">28dp</dimen>
     <dimen name="file_grid_icon_size">44dp</dimen>
     <dimen name="file_grid_column">116dp</dimen>
-    <dimen name="pane_inset">12dp</dimen>
+    <dimen name="pane_inset">8dp</dimen>
+    <dimen name="file_row_inset">5dp</dimen>
+    <dimen name="file_label_gap">5dp</dimen>
+    <dimen name="file_label_size">15sp</dimen>
+    <dimen name="pane_indicator_height">3dp</dimen>
     <dimen name="pane_divider_size">1dp</dimen>
 </resources>

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/gallery_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/gallery_close"
+            style="@style/EditorIcon"
+            android:contentDescription="@string/gallery_close"
+            android:src="@drawable/ic_close" />
+
+        <TextView
+            android:id="@+id/gallery_title"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:maxLines="2"
+            android:textSize="15sp"
+            android:paddingHorizontal="6dp" />
+
+        <ImageButton
+            android:id="@+id/gallery_info"
+            style="@style/EditorIcon"
+            android:contentDescription="@string/gallery_info"
+            android:src="@drawable/ic_selection_properties" />
+
+        <ImageButton
+            android:id="@+id/gallery_share"
+            style="@style/EditorIcon"
+            android:contentDescription="@string/share"
+            android:src="@drawable/ic_selection_share" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/gallery_image"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:contentDescription="@string/gallery_preview"
+        android:scaleType="fitCenter" />
+
+    <HorizontalScrollView
+        android:id="@+id/gallery_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/gallery_rotate"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/gallery_rotate" />
+            <Button
+                android:id="@+id/gallery_flip"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/gallery_flip" />
+            <Button
+                android:id="@+id/gallery_crop"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/gallery_crop" />
+            <Button
+                android:id="@+id/gallery_resize"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/gallery_resize" />
+            <Button
+                android:id="@+id/gallery_reset"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/gallery_reset" />
+            <Button
+                android:id="@+id/gallery_save"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/gallery_save" />
+            <Button
+                android:id="@+id/gallery_trash"
+                style="@style/EditorCommand"
+                android:layout_width="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:text="@string/trash" />
+        </LinearLayout>
+    </HorizontalScrollView>
+</LinearLayout>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/ed_regex"
+        android:checkable="true"
+        android:title="@string/ed_regex" />
+    <item
+        android:id="@+id/ed_whole_word"
+        android:checkable="true"
+        android:title="@string/ed_whole_word" />
+    <item
+        android:id="@+id/ed_match_case"
+        android:checkable="true"
+        android:title="@string/ed_match_case" />
+    <item
+        android:id="@+id/ed_close_find"
+        android:title="@string/ed_close_find" />
+</menu>

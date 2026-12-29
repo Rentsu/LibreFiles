@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ed_undo">Undo</string>
+    <string name="ed_redo">Redo</string>
+    <string name="ed_more">Editor options</string>
+    <string name="ed_find_options">Find options</string>
+    <string name="ed_regex">Regular expression</string>
+    <string name="ed_whole_word">Whole words</string>
+    <string name="ed_match_case">Match case</string>
+    <string name="ed_close_find">Close search</string>
+    <string name="ed_replace_all">Replace all</string>
+    <string name="ed_all">All</string>
+    <string name="ed_previous">Previous</string>
+    <string name="ed_next">Next</string>
+    <string name="ed_toggle_wrap">Wrap lines</string>
+    <string name="ed_font">Font size</string>
+    <string name="ed_replace_confirmation">Replace %1$d matches? You can undo this as one edit.</string>
+    <string name="ed_bad_pattern">Invalid regular expression or replacement.</string>
+    <string name="ed_search_limit">Too many matches or text too large. Narrow the search.</string>
+    <string name="ed_count">%1$d / %2$d</string>
+    <string name="ed_no_match">0 matches</string>
+    <string name="ed_invalid_line">Enter a line from 1 to %1$d.</string>
+    <string name="ed_xml">XML</string>
+    <string name="ed_binary_xml">Android XML</string>
+    <string name="ed_preview">Preview</string>
+    <string name="ed_modified">Unsaved changes</string>
+    <string name="ed_large_notice">Preview limited to 256 KiB. Open in Hex to read the full file.</string>
+    <string name="ed_bounded_notice">Only the first 10,000 matches are shown.</string>
+
+    <style name="EditorIcon">
+        <item name="android:layout_width">@dimen/touch_target</item>
+        <item name="android:layout_height">@dimen/touch_target</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <style name="EditorCommand" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:layout_width">@dimen/touch_target</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:paddingHorizontal">2dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="EditorQuery">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:inputType">textNoSuggestions</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:imeOptions">actionNext</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+
+    <color name="ed_tag_light">#173A8B</color>
+    <color name="ed_attr_light">#155AC2</color>
+    <color name="ed_prefix_light">#7B327D</color>
+    <color name="ed_value_light">#126E44</color>
+    <color name="ed_comment_light">#5C6572</color>
+    <color name="ed_number_light">#964024</color>
+    <color name="ed_tag_dark">#A2C7FF</color>
+    <color name="ed_attr_dark">#79BDFF</color>
+    <color name="ed_prefix_dark">#E5A1EF</color>
+    <color name="ed_value_dark">#8DD9A8</color>
+    <color name="ed_comment_dark">#A6B1C3</color>
+    <color name="ed_number_dark">#FFB088</color>
+    <color name="ed_hit_light">#FBE7A2</color>
+    <color name="ed_hit_dark">#3C3A21</color>
+</resources>

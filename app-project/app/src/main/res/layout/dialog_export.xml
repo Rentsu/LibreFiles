@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <EditText
+        android:id="@+id/export_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:hint="@string/export_invalid"
+        android:inputType="textNoSuggestions"
+        android:maxLines="1" />
+
+    <CheckBox
+        android:id="@+id/export_tree"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/export_tree"
+        android:minHeight="@dimen/touch_target" />
+</LinearLayout>

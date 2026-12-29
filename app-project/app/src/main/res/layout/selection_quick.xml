@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/selection_quick"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="?android:attr/colorBackground"
+    android:visibility="gone">
+    <ImageButton
+        android:id="@+id/quick_copy"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_copy"
+        android:contentDescription="@string/copy" />
+    <ImageButton
+        android:id="@+id/quick_move"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_move"
+        android:contentDescription="@string/move" />
+    <ImageButton
+        android:id="@+id/quick_rename"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_rename"
+        android:contentDescription="@string/quick_rename" />
+    <ImageButton
+        android:id="@+id/quick_compress"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_actions"
+        android:contentDescription="@string/quick_archive" />
+    <ImageButton
+        android:id="@+id/quick_trash"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_delete"
+        android:contentDescription="@string/quick_trash" />
+    <ImageButton
+        android:id="@+id/quick_more"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_selection_more"
+        android:contentDescription="@string/more_actions" />
+</LinearLayout>

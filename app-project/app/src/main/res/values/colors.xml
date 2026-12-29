@@ -12,9 +12,8 @@
     <color name="lf_footer_light">#EEEFF3</color>
     <color name="lf_footer_dark">#22242B</color>
     <color name="lf_paste_background">#2626A69A</color>
-    <color name="lf_pane_divider">#66888888</color>
-    <color name="lf_crumb_background">#147B8CE0</color>
-    <color name="lf_selection_background">#267B8CE0</color>
+    <color name="lf_pane_divider">#858585</color>
+    <color name="lf_selection_background">#483E8AD2</color>
     <color name="lf_tile_tool">#305C9CE6</color>
     <color name="lf_tile_folder">#407B8CE0</color>
     <color name="lf_tile_picture">#3526A69A</color>
@@ -25,4 +24,7 @@
     <color name="lf_tile_file">#3590A4AE</color>
     <color name="lf_error_light">#B71C1C</color>
     <color name="lf_error_dark">#FF9B9B</color>
+    <color name="lf_browser_header_light">#E5EFF9</color>
+    <color name="lf_browser_header_dark">#1B2736</color>
+    <color name="lf_browser_scrim">#800B1624</color>
 </resources>

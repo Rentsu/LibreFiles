@@ -3,6 +3,7 @@
     <style name="Theme.LibreFiles" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/lf_background_light</item>
         <item name="android:colorBackground">@color/lf_background_light</item>
+        <item name="lfBrowserHeader">@color/lf_browser_header_light</item>
         <item name="android:statusBarColor">@color/lf_footer_light</item>
         <item name="android:navigationBarColor">@color/lf_footer_light</item>
         <item name="android:windowLightStatusBar">true</item>
@@ -12,17 +13,23 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <style name="Theme.LibreFiles.Light">
+    <style name="Theme.LibreFiles.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/lf_background_light</item>
         <item name="android:colorBackground">@color/lf_background_light</item>
+        <item name="lfBrowserHeader">@color/lf_browser_header_light</item>
         <item name="android:statusBarColor">@color/lf_footer_light</item>
         <item name="android:navigationBarColor">@color/lf_footer_light</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColorPrimary">@color/lf_text_light</item>
+        <item name="android:textColorSecondary">@color/lf_text_secondary_light</item>
+        <item name="android:colorError">@color/lf_error_light</item>
     </style>
 
     <style name="Theme.LibreFiles.Dark" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/lf_background_dark</item>
         <item name="android:colorBackground">@color/lf_background_dark</item>
+        <item name="lfBrowserHeader">@color/lf_browser_header_dark</item>
         <item name="android:statusBarColor">@color/lf_footer_dark</item>
         <item name="android:navigationBarColor">@color/lf_footer_dark</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -34,6 +41,7 @@
     <style name="Theme.LibreFiles.Oled" parent="Theme.LibreFiles.Dark">
         <item name="android:windowBackground">@color/lf_background_oled</item>
         <item name="android:colorBackground">@color/lf_background_oled</item>
+        <item name="lfBrowserHeader">@color/lf_background_oled</item>
         <item name="android:statusBarColor">@color/lf_background_oled</item>
         <item name="android:navigationBarColor">@color/lf_background_oled</item>
     </style>
@@ -67,5 +75,117 @@
         <item name="android:colorAccent">#2E7D32</item>
         <item name="android:colorPrimary">#2E7D32</item>
         <item name="android:colorPrimaryDark">#1B5E20</item>
+    </style>
+    <style name="Theme.LibreFiles.Paper" parent="Theme.LibreFiles.Light">
+        <item name="android:windowBackground">#FFF9EE</item>
+        <item name="android:colorBackground">#FFF9EE</item>
+        <item name="lfBrowserHeader">#F7ECD5</item>
+        <item name="android:statusBarColor">#F7ECD5</item>
+        <item name="android:navigationBarColor">#F7ECD5</item>
+    </style>
+    <style name="Theme.LibreFiles.Mist" parent="Theme.LibreFiles.Light">
+        <item name="android:windowBackground">#F3FAFF</item>
+        <item name="android:colorBackground">#F3FAFF</item>
+        <item name="lfBrowserHeader">#E1EFFA</item>
+        <item name="android:statusBarColor">#E1EFFA</item>
+        <item name="android:navigationBarColor">#E1EFFA</item>
+    </style>
+    <style name="Theme.LibreFiles.Mint" parent="Theme.LibreFiles.Light">
+        <item name="android:windowBackground">#F2FFF8</item>
+        <item name="android:colorBackground">#F2FFF8</item>
+        <item name="lfBrowserHeader">#DBF4E8</item>
+        <item name="android:statusBarColor">#DBF4E8</item>
+        <item name="android:navigationBarColor">#DBF4E8</item>
+    </style>
+    <style name="Theme.LibreFiles.Slate" parent="Theme.LibreFiles.Dark">
+        <item name="android:windowBackground">#151B24</item>
+        <item name="android:colorBackground">#151B24</item>
+        <item name="lfBrowserHeader">#202D3A</item>
+        <item name="android:statusBarColor">#202D3A</item>
+        <item name="android:navigationBarColor">#202D3A</item>
+    </style>
+    <style name="Theme.LibreFiles.Forest" parent="Theme.LibreFiles.Dark">
+        <item name="android:windowBackground">#101D19</item>
+        <item name="android:colorBackground">#101D19</item>
+        <item name="lfBrowserHeader">#1B3029</item>
+        <item name="android:statusBarColor">#1B3029</item>
+        <item name="android:navigationBarColor">#1B3029</item>
+    </style>
+    <style name="Theme.LibreFiles.Plum" parent="Theme.LibreFiles.Dark">
+        <item name="android:windowBackground">#211822</item>
+        <item name="android:colorBackground">#211822</item>
+        <item name="lfBrowserHeader">#312339</item>
+        <item name="android:statusBarColor">#312339</item>
+        <item name="android:navigationBarColor">#312339</item>
+    </style>
+    <style name="Accent_Indigo">
+        <item name="android:colorAccent">#3949AB</item>
+        <item name="android:colorPrimary">#3949AB</item>
+        <item name="android:colorPrimaryDark">#3949AB</item>
+    </style>
+    <style name="Accent_Cyan">
+        <item name="android:colorAccent">#007D93</item>
+        <item name="android:colorPrimary">#007D93</item>
+        <item name="android:colorPrimaryDark">#007D93</item>
+    </style>
+    <style name="Accent_Sky">
+        <item name="android:colorAccent">#0277BD</item>
+        <item name="android:colorPrimary">#0277BD</item>
+        <item name="android:colorPrimaryDark">#0277BD</item>
+    </style>
+    <style name="Accent_Rose">
+        <item name="android:colorAccent">#AD1457</item>
+        <item name="android:colorPrimary">#AD1457</item>
+        <item name="android:colorPrimaryDark">#AD1457</item>
+    </style>
+    <style name="Accent_Violet">
+        <item name="android:colorAccent">#5E35B1</item>
+        <item name="android:colorPrimary">#5E35B1</item>
+        <item name="android:colorPrimaryDark">#5E35B1</item>
+    </style>
+    <style name="Accent_Amber">
+        <item name="android:colorAccent">#B76B00</item>
+        <item name="android:colorPrimary">#B76B00</item>
+        <item name="android:colorPrimaryDark">#B76B00</item>
+    </style>
+    <style name="Accent_Lime">
+        <item name="android:colorAccent">#5E7E12</item>
+        <item name="android:colorPrimary">#5E7E12</item>
+        <item name="android:colorPrimaryDark">#5E7E12</item>
+    </style>
+    <style name="Accent_Olive">
+        <item name="android:colorAccent">#6B7214</item>
+        <item name="android:colorPrimary">#6B7214</item>
+        <item name="android:colorPrimaryDark">#6B7214</item>
+    </style>
+    <style name="Accent_Brown">
+        <item name="android:colorAccent">#795548</item>
+        <item name="android:colorPrimary">#795548</item>
+        <item name="android:colorPrimaryDark">#795548</item>
+    </style>
+    <style name="Accent_Coral">
+        <item name="android:colorAccent">#BF4A3B</item>
+        <item name="android:colorPrimary">#BF4A3B</item>
+        <item name="android:colorPrimaryDark">#BF4A3B</item>
+    </style>
+    <style name="Accent_Graphite">
+        <item name="android:colorAccent">#455A64</item>
+        <item name="android:colorPrimary">#455A64</item>
+        <item name="android:colorPrimaryDark">#455A64</item>
+    </style>
+    <style name="Accent_Ocean">
+        <item name="android:colorAccent">#00695C</item>
+        <item name="android:colorPrimary">#00695C</item>
+        <item name="android:colorPrimaryDark">#00695C</item>
+    </style>
+    <style name="Accent_Berry">
+        <item name="android:colorAccent">#9C2765</item>
+        <item name="android:colorPrimary">#9C2765</item>
+        <item name="android:colorPrimaryDark">#9C2765</item>
+    </style>
+    <style name="Accent_Copper">
+        <item name="android:colorAccent">#A64C18</item>
+        <item name="android:colorPrimary">#A64C18</item>
+        <item name="android:colorPrimaryDark">#A64C18</item>
     </style>
 </resources>

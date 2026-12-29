@@ -5,23 +5,40 @@
     android:minHeight="@dimen/file_row_height"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="@dimen/pane_inset"
-    android:paddingVertical="8dp"
+    android:paddingHorizontal="@dimen/file_row_inset"
+    android:paddingVertical="4dp"
     android:background="@drawable/row_bg">
 
-    <ImageView
-        android:id="@+id/row_tile"
+    <FrameLayout
         android:layout_width="@dimen/file_icon_size"
-        android:layout_height="@dimen/file_icon_size"
-        android:padding="6dp"
-        android:tint="?android:attr/textColorPrimary"
-        android:importantForAccessibility="no" />
+        android:layout_height="@dimen/file_icon_size">
+
+        <ImageView
+            android:id="@+id/row_tile"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="3dp"
+            android:tint="?android:attr/textColorPrimary"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/row_check"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_gravity="bottom|end"
+            android:padding="1dp"
+            android:background="@drawable/row_check_background"
+            android:src="@drawable/ic_checked"
+            android:tint="?android:attr/textColorPrimary"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:paddingHorizontal="12dp"
+        android:layout_marginStart="@dimen/file_label_gap"
         android:orientation="vertical">
 
         <TextView
@@ -29,27 +46,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:maxLines="1"
-            android:ellipsize="middle" />
+            android:textSize="@dimen/file_label_size"
+            android:maxLines="2"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/row_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textColor="?android:attr/textColorSecondary"
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/row_check"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:src="@drawable/ic_checked"
-        android:tint="?android:attr/textColorPrimary"
-        android:importantForAccessibility="no"
-        android:visibility="invisible" />
 </LinearLayout>

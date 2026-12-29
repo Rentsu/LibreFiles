@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/theme" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/theme_options"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/accent" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/accent_options"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/file_display" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/list_density"
+            android:text="@string/file_density" />
+
+        <Spinner
+            android:id="@id/list_density"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:entries="@array/file_density_options" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/list_font"
+            android:text="@string/file_font" />
+
+        <Spinner
+            android:id="@id/list_font"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_target"
+            android:entries="@array/file_font_options" />
+
+        <Button
+            android:id="@+id/toolbar_options"
+            style="@style/DrawerItem"
+            android:text="@string/toolbar_options" />
+
+        <Switch
+            android:id="@+id/verify_copies"
+            style="@style/SettingsToggle"
+            android:text="@string/verify_copies" />
+
+        <Switch
+            android:id="@+id/show_hidden"
+            style="@style/SettingsToggle"
+            android:text="@string/show_hidden" />
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/about" />
+
+        <TextView
+            android:id="@+id/about"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

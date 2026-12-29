@@ -41,13 +41,16 @@ public class StorageAnalysisActivity extends Activity {
         ScrollView sc = new ScrollView(this);
         sc.addView(root0);
         setContentView(sc);
+        AppWindow.apply(this);
         body.setText(getString(R.string.analyzing, root));
-        final long token = NativeEngine.createCancelToken();
         Ops.run(this, getString(R.string.storage_analysis), new Ops.Job() {
             @Override
-            public void run(long t) throws Exception {
+            public void run(long token) throws Exception {
                 final Object[] r = NativeEngine.analyzeStorage(root, token,
                         Ops.dialogProgress(null, null, null));
+                if (r == null) {
+                    throw new Ops.CancelException();
+                }
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — dual-pane browser and safe extraction
+
+- Sync the Android Java/XML source with the Sketchware ARM64 project. Keep
+  both panes side by side and move storage tools to the drawer.
+- Add in-pane archive navigation and a ZIP extraction dialog with direct,
+  new-folder and other-pane destinations. Refuse collisions and offer
+  recoverable source removal only after successful extraction.
+- Add format-based opening, verified text backups, compact rows, editor and
+  viewer improvements, and additional file tools and themes.
+- Limit legacy storage permissions to API 29 and remove broad package visibility.
+- Run host regression tests with temporary fixtures. The Rust engine is unchanged.
+
 ## Unreleased — source verification
 
 - Run browser, layout and JNI checks on GitHub Actions. Compile Android

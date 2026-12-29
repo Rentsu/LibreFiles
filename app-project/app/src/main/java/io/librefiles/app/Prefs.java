@@ -22,8 +22,24 @@ public final class Prefs {
             0xFFEF6C00, // orange
             0xFFC62828, // red
             0xFF2E7D32, // green
+            0xFF3949AB, // indigo
+            0xFF007D93, // cyan
+            0xFF0277BD, // sky
+            0xFFAD1457, // rose
+            0xFF5E35B1, // violet
+            0xFFB76B00, // amber
+            0xFF5E7E12, // lime
+            0xFF6B7214, // olive
+            0xFF795548, // brown
+            0xFFBF4A3B, // coral
+            0xFF455A64, // graphite
+            0xFF00695C, // ocean
+            0xFF9C2765, // berry
+            0xFFA64C18, // copper
     };
-    public static final String[] ACCENT_NAMES = {"blue", "teal", "purple", "orange", "red", "green"};
+    public static final String[] ACCENT_NAMES = {"blue", "teal", "purple", "orange", "red", "green",
+            "indigo", "cyan", "sky", "rose", "violet", "amber", "lime",
+            "olive", "brown", "coral", "graphite", "ocean", "berry", "copper"};
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
@@ -59,14 +75,6 @@ public final class Prefs {
 
     public static void setDualPane(Context c, boolean v) {
         prefs(c).edit().putBoolean("dual_pane", v).apply();
-    }
-
-    public static boolean confirmDelete(Context c) {
-        return prefs(c).getBoolean("confirm_delete", true);
-    }
-
-    public static void setConfirmDelete(Context c, boolean v) {
-        prefs(c).edit().putBoolean("confirm_delete", v).apply();
     }
 
     public static boolean verifyCopies(Context c) {
@@ -113,6 +121,42 @@ public final class Prefs {
         prefs(c).edit().putBoolean("editor_wrap", v).apply();
     }
 
+    static boolean autoIndent(Context c) {
+        return prefs(c).getBoolean("auto_indent", false);
+    }
+
+    static void setAutoIndent(Context c, boolean enabled) {
+        prefs(c).edit().putBoolean("auto_indent", enabled).apply();
+    }
+
+    static int listDensity(Context c) {
+        return Math.max(0, Math.min(2, prefs(c).getInt("list_density", 0)));
+    }
+
+    static int listFont(Context c) {
+        return Math.max(0, Math.min(3, prefs(c).getInt("list_font", 1)));
+    }
+
+    static void setListOption(Context c, boolean font, int value) {
+        prefs(c).edit().putInt(font ? "list_font" : "list_density", value).apply();
+    }
+
+    static int toolbarMask(Context c) {
+        return prefs(c).getInt("toolbar", 31) | 1;
+    }
+
+    static void setToolbarMask(Context c, int mask) {
+        prefs(c).edit().putInt("toolbar", mask | 1).apply();
+    }
+
+    static boolean darkTheme(Context c) {
+        String theme = getTheme(c);
+        return THEME_DARK.equals(theme) || THEME_OLED.equals(theme)
+                || "slate".equals(theme) || "forest".equals(theme) || "plum".equals(theme)
+                || (THEME_SYSTEM.equals(theme) && (c.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+    }
+
     /** Apply the persisted theme + accent to an activity (call before setContentView). */
     public static void applyTheme(Activity a) {
         String t = getTheme(a);
@@ -120,6 +164,25 @@ public final class Prefs {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int base;
         switch (t) {
+            case "paper":
+                base = R.style.Theme_LibreFiles_Paper;
+                break;
+            case "mist":
+                base = R.style.Theme_LibreFiles_Mist;
+                break;
+            case "mint":
+                base = R.style.Theme_LibreFiles_Mint;
+                break;
+            case "slate":
+                base = R.style.Theme_LibreFiles_Slate;
+                break;
+            case "forest":
+                base = R.style.Theme_LibreFiles_Forest;
+                break;
+            case "plum":
+                base = R.style.Theme_LibreFiles_Plum;
+                break;
+
             case THEME_LIGHT:
                 base = R.style.Theme_LibreFiles_Light;
                 break;
@@ -149,6 +212,35 @@ public final class Prefs {
 
     public static int accentStyle(int idx) {
         switch (idx) {
+            case 6:
+                return R.style.Accent_Indigo;
+            case 7:
+                return R.style.Accent_Cyan;
+            case 8:
+                return R.style.Accent_Sky;
+            case 9:
+                return R.style.Accent_Rose;
+            case 10:
+                return R.style.Accent_Violet;
+            case 11:
+                return R.style.Accent_Amber;
+            case 12:
+                return R.style.Accent_Lime;
+            case 13:
+                return R.style.Accent_Olive;
+            case 14:
+                return R.style.Accent_Brown;
+            case 15:
+                return R.style.Accent_Coral;
+            case 16:
+                return R.style.Accent_Graphite;
+            case 17:
+                return R.style.Accent_Ocean;
+            case 18:
+                return R.style.Accent_Berry;
+            case 19:
+                return R.style.Accent_Copper;
+
             case 1:
                 return R.style.Accent_Teal;
             case 2:

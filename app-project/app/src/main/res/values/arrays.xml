@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="storage_categories">
+        <item>Browse folders</item>
+        <item>Images</item>
+        <item>Videos</item>
+        <item>Audio</item>
+        <item>Documents</item>
+        <item>Archives</item>
+        <item>Recent files (7 days)</item>
+    </string-array>
+    <string-array name="trash_retention">
+        <item>Off</item>
+        <item>After 7 days</item>
+        <item>After 30 days</item>
+        <item>After 90 days</item>
+    </string-array>
     <string-array name="search_modes">
         <item>Substring</item>
         <item>Wildcard (*, ?)</item>
@@ -23,5 +38,42 @@
         <item>Orange</item>
         <item>Red</item>
         <item>Green</item>
+        <item>Indigo</item>
+        <item>Cyan</item>
+        <item>Sky</item>
+        <item>Rose</item>
+        <item>Violet</item>
+        <item>Amber</item>
+        <item>Lime</item>
+        <item>Olive</item>
+        <item>Brown</item>
+        <item>Coral</item>
+        <item>Graphite</item>
+        <item>Ocean</item>
+        <item>Berry</item>
+        <item>Copper</item>
+    </string-array>
+    <string-array name="editor_output_encodings">
+        <item>UTF-8</item>
+        <item>UTF-16LE</item>
+        <item>UTF-16BE</item>
+        <item>US-ASCII</item>
+        <item>GBK</item>
+        <item>ISO-8859-1</item>
+    </string-array>
+    <string-array name="editor_endings">
+        <item>LF</item>
+        <item>CRLF</item>
+    </string-array>
+    <string-array name="file_density_options">
+        <item>Compact</item>
+        <item>Comfortable</item>
+        <item>Spacious</item>
+    </string-array>
+    <string-array name="file_font_options">
+        <item>14 sp</item>
+        <item>15 sp</item>
+        <item>16 sp</item>
+        <item>18 sp</item>
     </string-array>
 </resources>

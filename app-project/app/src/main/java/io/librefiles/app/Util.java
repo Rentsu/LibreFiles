@@ -1,22 +1,26 @@
 package io.librefiles.app;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.content.Intent;
-import java.io.File;
-import android.widget.Toast;
-import io.librefiles.app.engine.NativeEngine;
 
 /** Small shared helpers. */
 public final class Util {
-    private static final SimpleDateFormat FMT =
-            new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+    private static final DateTimeFormatter LIST_DATE = DateTimeFormatter.ofPattern("MM-dd", Locale.US);
+    private static final DateTimeFormatter FULL_DATE =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US);
 
-    public static String fmtTime(long epochMs) {
-        return FMT.format(new Date(epochMs));
+    static String listDate(long epochMs) {
+        return formatDate(LIST_DATE, epochMs);
+    }
+
+    static String fullDate(long epochMs) {
+        return formatDate(FULL_DATE, epochMs);
+    }
+
+    private static String formatDate(DateTimeFormatter format, long epochMs) {
+        return format.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()));
     }
 
     /** File size string (already in engine row metadata). */

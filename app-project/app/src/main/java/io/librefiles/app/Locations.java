@@ -13,7 +13,7 @@ import java.util.List;
 public final class Locations {
     private static final String BOOKMARKS = "bookmarks";
     private static final String RECENTS = "recents";
-    private static final int MAX = 30;
+    static final int MAX = 30;
 
     private static List<String> load(Context c, String key) {
         String raw = prefs(c).getString(key, "");
@@ -55,6 +55,21 @@ public final class Locations {
             set.add(path);
         }
         save(c, BOOKMARKS, new ArrayList<>(set));
+    }
+
+    static boolean addBookmarks(Context c, List<String> paths) {
+        LinkedHashSet<String> set = new LinkedHashSet<>(bookmarks(c));
+        for (String path : paths) {
+            if (path.indexOf('\n') >= 0 || path.indexOf('\r') >= 0) {
+                return false;
+            }
+            set.add(path);
+            if (set.size() > MAX) {
+                return false;
+            }
+        }
+        save(c, BOOKMARKS, new ArrayList<>(set));
+        return true;
     }
 
     public static List<String> recents(Context c) {

@@ -13,13 +13,11 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 
 import io.librefiles.app.engine.NativeEngine;
 import android.content.Intent;
 
-/** Duplicate finder: pick a root, group identical files, delete all but one. */
+/** Recheck the contents before staging duplicate copies in Trash. */
 public class DuplicatesActivity extends Activity {
 
     public static void pickAndRun(Activity host, String root) {
@@ -50,28 +48,36 @@ public class DuplicatesActivity extends Activity {
                 showGroup(position);
             }
         });
-        layout.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View tabs = getLayoutInflater().inflate(R.layout.duplicate_tabs, layout, false);
+        tabs.findViewById(R.id.dup_large_tab).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                StorageAnalysisActivity.pickAndRun(DuplicatesActivity.this, root);
+            }
+        });
+        layout.addView(tabs);
+        layout.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(layout);
+        AppWindow.apply(this);
         scan();
     }
 
     private void scan() {
-        final long token = NativeEngine.createCancelToken();
         Ops.run(this, getString(R.string.searching_duplicates), new Ops.Job() {
             @Override
-            public void run(long t) throws Exception {
+            public void run(long token) throws Exception {
                 final Object[] r = NativeEngine.findDuplicates(new String[]{root}, token,
                         Ops.dialogProgress(null, null, null));
+                if (r == null) {
+                    throw new Ops.CancelException();
+                }
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         groups = new ArrayList<>();
-                        if (r != null) {
-                            for (Object o : r) {
-                                String[] parts = String.valueOf(o).split("\u0001");
-                                groups.add(parts);
-                            }
+                        for (Object o : r) {
+                            String[] parts = String.valueOf(o).split("\u0001");
+                            groups.add(parts);
                         }
                         adapter.notifyDataSetChanged();
                         Toast.makeText(DuplicatesActivity.this,
@@ -83,46 +89,56 @@ public class DuplicatesActivity extends Activity {
     }
 
     private void showGroup(int position) {
-        final String[] g = groups.get(position);
-        ArrayList<String> paths = new ArrayList<>();
-        for (int i = 2; i < g.length; i++) {
-            paths.add(g[i]);
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(getString(R.string.dup_group_header, Ops.human(Long.parseLong(g[0])), paths.size()));
-        for (int i = 0; i < paths.size(); i++) {
-            sb.append('\n').append(i + 1).append(". ").append(paths.get(i));
-        }
+        final String[] row = groups.get(position);
+        final String[] paths = java.util.Arrays.copyOfRange(row, 2, row.length);
+        if (paths.length < 2) return;
         new AlertDialog.Builder(this)
-                .setTitle(R.string.duplicate_group)
-                .setMessage(sb.toString())
-                .setPositiveButton(R.string.delete_all_but_first, new android.content.DialogInterface.OnClickListener() {
+                .setTitle(R.string.dup_choose_keep)
+                .setItems(paths, new android.content.DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        ArrayList<String> victims = new ArrayList<>();
-                        for (int i = 1; i < paths.size(); i++) {
-                            victims.add(paths.get(i));
-                        }
-                        deleteList(victims);
+                    public void onClick(android.content.DialogInterface dialog, int index) {
+                        confirm(paths, index);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void deleteList(final ArrayList<String> victims) {
-        Ops.run(this, getString(R.string.deleting), new Ops.Job() {
+    private void confirm(final String[] paths, final int keep) {
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.dup_keep_review, paths[keep], paths.length - 1))
+                .setPositiveButton(R.string.trash_move, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int which) {
+                        stage(paths, keep);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void stage(final String[] paths, final int keep) {
+        final Runnable refresh = new Runnable() {
+            @Override public void run() { scan(); }
+        };
+        Ops.runSafe(this, getString(R.string.trash_moving), new Ops.SafeJob() {
             @Override
-            public void run(long token) throws Exception {
-                NativeEngine.deleteFiles(victims.toArray(new String[0]), token,
-                        Ops.dialogProgress(null, null, null));
+            public void run(SafeArchive.Progress progress) throws Exception {
+                File retained = FileSafety.checked(new File(paths[keep]));
+                String expected = FileChecksum.compute(retained.toPath(), FileChecksum.Algorithm.SHA256, progress);
+                ArrayList<String> victims = new ArrayList<>();
+                for (int i = 0; i < paths.length; i++) {
+                    if (i == keep) continue;
+                    File copy = FileSafety.checked(new File(paths[i]));
+                    if (retained.equals(copy) || !expected.equals(FileChecksum.compute(
+                            copy.toPath(), FileChecksum.Algorithm.SHA256, progress))) {
+                        throw new java.io.IOException(getString(R.string.dup_stale));
+                    }
+                    victims.add(copy.getPath());
+                }
+                TrashStore store = new TrashStore(android.os.Environment.getExternalStorageDirectory(), getFilesDir());
+                store.stage(victims, progress);
             }
-        }, new Runnable() {
-            @Override
-            public void run() {
-                scan();
-            }
-        });
+        }, refresh, refresh);
     }
 
     private class RowAdapter extends BaseAdapter {
@@ -146,7 +162,8 @@ public class DuplicatesActivity extends Activity {
             TextView row;
             if (convertView == null) {
                 row = new TextView(DuplicatesActivity.this);
-                row.setTextSize(13);
+                row.setTextSize(14);
+                row.setMinHeight(Icons.dp(DuplicatesActivity.this, 48));
                 row.setPadding(Icons.dp(DuplicatesActivity.this, 12), Icons.dp(DuplicatesActivity.this, 6),
                         Icons.dp(DuplicatesActivity.this, 12), Icons.dp(DuplicatesActivity.this, 6));
             } else {

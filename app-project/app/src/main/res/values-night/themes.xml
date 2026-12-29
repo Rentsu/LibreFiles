@@ -3,6 +3,7 @@
     <style name="Theme.LibreFiles" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/lf_background_dark</item>
         <item name="android:colorBackground">@color/lf_background_dark</item>
+        <item name="lfBrowserHeader">@color/lf_browser_header_dark</item>
         <item name="android:statusBarColor">@color/lf_footer_dark</item>
         <item name="android:navigationBarColor">@color/lf_footer_dark</item>
         <item name="android:windowLightStatusBar">false</item>

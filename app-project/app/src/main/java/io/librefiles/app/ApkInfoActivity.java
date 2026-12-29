@@ -40,8 +40,17 @@ public class ApkInfoActivity extends Activity {
         root.addView(body);
         ScrollView sc = new ScrollView(this);
         sc.addView(root);
-        setContentView(sc);
+        ViewerChrome.attach(this, sc).setText("APK · " + getString(R.string.safe_read_only));
         inspect(body);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     @SuppressWarnings("unchecked")
@@ -49,6 +58,8 @@ public class ApkInfoActivity extends Activity {
         Ops.run(this, getString(R.string.inspecting), new Ops.Job() {
             @Override
             public void run(long token) throws Exception {
+                SafeArchive apk = SafeArchive.list(new File(path), SafeArchive.QUIET);
+                if (!"APK".equals(apk.format)) throw new java.io.IOException("Not an APK archive.");
                 final Object[] r = NativeEngine.apkInspect(path);
                 runOnUiThread(new Runnable() {
                     @Override

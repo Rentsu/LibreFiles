@@ -3,15 +3,14 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Legacy external storage (up to Android 10); scoped on 11+ via MANAGE_EXTERNAL_STORAGE below. -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
     <!-- All-files access on Android 11+; user grants it in system settings. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-    <!-- SAF needs no permission beyond the user's tree grant. MediaStore queries need none. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
+    <!-- SAF access is limited to user-selected trees. -->
 
     <application
         android:label="@string/app_name"

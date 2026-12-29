@@ -2,71 +2,529 @@ package io.librefiles.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.Layout;
 import android.text.Spannable;
-import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.method.KeyListener;
 import android.text.style.ForegroundColorSpan;
-import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.BaseAdapter;
+import android.view.WindowManager;
 import android.widget.EditText;
-import android.widget.ListView;
-import android.widget.ScrollView;
+import android.widget.PopupMenu;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
-import io.librefiles.app.engine.NativeEngine;
-import android.widget.LinearLayout;
-import android.content.Intent;
-
-/**
- * Text editor: line numbers, lightweight syntax highlighting, undo/redo,
- * search/replace, go-to-line, encoding detect/reload/save-as, wrap toggle,
- * font size, unsaved-change warnings, read-only paged mode for big files.
- */
-public class TextEditorActivity extends Activity {
-
-    public static final int MAX_EDIT_BYTES = 8 * 1024 * 1024;
+/** Standalone files are editable. Archive entries and decoded Android XML are read-only. */
+public class TextEditorActivity extends Activity implements View.OnClickListener {
+    public static final int MAX_EDIT_BYTES = SafeWrite.MAX;
 
     private String path;
-    private boolean readOnly;
-    private long handle = -1;
+    private String archiveEntry;
+    private TextDocument document;
+    private boolean readOnly = true;
+    private boolean preview;
+    private boolean binaryXml;
+    private boolean changing;
+    private boolean loaded;
     private String encoding = "UTF-8";
     private String newline = "LF";
-    private boolean hasBom;
-    private boolean dirty;
     private EditText editor;
-    private TextView gutter;
-    private ScrollView scrollHost;
-    private boolean highlightSuspended;
+    private TextView title;
+    private TextView status;
+    private KeyListener originalKeys;
+    private LineGutter gutter;
+    private FindPanel find;
+    private final EditorHistory history = new EditorHistory();
+    private int tagColor;
+    private int attrColor;
+    private int prefixColor;
+    private int valueColor;
+    private int commentColor;
+    private int numberColor;
+    private static final int HIGHLIGHT_LIMIT = 200000;
 
-    private final ArrayDeque<int[]> undoStack = new ArrayDeque<>(); // [start, beforeLen]
-    private final ArrayDeque<CharSequence> undoText = new ArrayDeque<>();
-    private final ArrayDeque<int[]> redoStack = new ArrayDeque<>();
-    private final ArrayDeque<CharSequence> redoText = new ArrayDeque<>();
+    private final Runnable paintSyntax = new Runnable() {
+        @Override
+        public void run() {
+            highlight();
+        }
+    };
 
-    private static final int COLOR_KEYWORD = 0xFF7AA2F7;
-    private static final int COLOR_STRING = 0xFF9ECE6A;
-    private static final int COLOR_COMMENT = 0xFF6C7086;
-    private static final int COLOR_NUMBER = 0xFFFF9E64;
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        Prefs.applyTheme(this);
+        super.onCreate(savedInstanceState);
+        path = getIntent().getStringExtra("path");
+        archiveEntry = getIntent().getStringExtra("archive_entry");
+        if (!PaneTransfer.isLocal(path)) {
+            finish();
+            return;
+        }
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        setContentView(R.layout.editor_screen);
+        AppWindow.apply(this);
+        AppWindow.registerBack(this);
+        editor = findViewById(R.id.ed_body);
+        title = findViewById(R.id.ed_title);
+        status = findViewById(R.id.ed_status);
+        gutter = findViewById(R.id.ed_gutter);
+        editor.setTextSize(Prefs.editorFontSize(this));
+        editor.setHorizontallyScrolling(!Prefs.editorWrap(this));
+        originalKeys = editor.getKeyListener();
+        editor.setEnabled(false);
+        boolean dark = darkTheme();
+        tagColor = getColor(dark ? R.color.ed_tag_dark : R.color.ed_tag_light);
+        attrColor = getColor(dark ? R.color.ed_attr_dark : R.color.ed_attr_light);
+        prefixColor = getColor(dark ? R.color.ed_prefix_dark : R.color.ed_prefix_light);
+        valueColor = getColor(dark ? R.color.ed_value_dark : R.color.ed_value_light);
+        commentColor = getColor(dark ? R.color.ed_comment_dark : R.color.ed_comment_light);
+        numberColor = getColor(dark ? R.color.ed_number_dark : R.color.ed_number_light);
+        gutter.bind(editor, commentColor);
+        find = new FindPanel(this, editor, getColor(dark ? R.color.ed_hit_dark : R.color.ed_hit_light));
+        bindSymbols();
+        for (int id : new int[]{R.id.ed_back, R.id.ed_undo, R.id.ed_redo, R.id.ed_find, R.id.ed_more,
+                R.id.ed_save_now, R.id.ed_format, R.id.ed_status}) {
+            findViewById(id).setOnClickListener(this);
+        }
+        watchChanges();
+        updateTitle();
+        loadFile(null);
+    }
+
+    private boolean darkTheme() {
+        return Prefs.darkTheme(this);
+    }
+
+    private String name() {
+        return new File(archiveEntry == null ? path : archiveEntry).getName();
+    }
+
+    private void bindSymbols() {
+        android.widget.LinearLayout row = findViewById(R.id.ed_symbols_row);
+        for (final String symbol : new String[]{"\t", "{", "}", "(", ")", ";", "\"", "/", "="}) {
+            android.widget.Button key = (android.widget.Button) getLayoutInflater()
+                    .inflate(R.layout.item_symbol, row, false);
+            key.setText("\t".equals(symbol) ? getString(R.string.ed_symbol_tab) : symbol);
+            key.setContentDescription("\t".equals(symbol) ? getString(R.string.ed_tab_insert)
+                    : getString(R.string.ed_quick_insert, symbol));
+            key.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (readOnly || !loaded) return;
+                    int start = Math.max(0, editor.getSelectionStart());
+                    int end = Math.max(0, editor.getSelectionEnd());
+                    editor.getText().replace(Math.min(start, end), Math.max(start, end), symbol);
+                    editor.setSelection(Math.min(start, end) + symbol.length());
+                    editor.requestFocus();
+                }
+            });
+            row.addView(key);
+        }
+    }
+
+    private void watchChanges() {
+        editor.setFilters(new android.text.InputFilter[]{new android.text.InputFilter() {
+            @Override
+            public CharSequence filter(CharSequence source, int start, int end, Spanned dest,
+                    int dstart, int dend) {
+                if (changing || readOnly || end - start != 1 || source.charAt(start) != '\n'
+                        || !Prefs.autoIndent(TextEditorActivity.this)) return null;
+                String indent = TextDocument.indentation(dest, dstart);
+                return indent.isEmpty() ? null : "\n" + indent;
+            }
+        }});
+        editor.addTextChangedListener(new TextWatcher() {
+            private String removed;
+
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+                if (!changing) removed = text.subSequence(start, start + count).toString();
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                if (!changing && removed != null) {
+                    history.record(start, removed, text.subSequence(start, start + count).toString());
+                    removed = null;
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                if (!changing) changed();
+            }
+        });
+    }
+
+    private void changed() {
+        gutter.refresh();
+        updateTitle();
+        find.refresh();
+        editor.removeCallbacks(paintSyntax);
+        editor.postDelayed(paintSyntax, 120);
+    }
+
+    private static final class Opened {
+        TextDocument document;
+        String text;
+        String encoding;
+        String newline = "LF";
+        boolean readOnly;
+        boolean preview;
+        boolean binary;
+        boolean badEncoding;
+    }
+
+    private Opened readDocument(String choice, SafeArchive.Progress progress) throws IOException {
+        Opened result = new Opened();
+        File file = new File(path);
+        if (archiveEntry != null) {
+            SafeArchive archive = SafeArchive.list(file, progress);
+            byte[] bytes = archive.preview(archiveEntry, progress);
+            ArchivePreview item = ArchivePreview.read(archiveEntry, bytes, "APK".equals(archive.format));
+            if (!item.isText()) throw new IOException("Not text.");
+            result.text = item.content();
+            result.encoding = item.format();
+            result.preview = item.isTruncated();
+            result.binary = AndroidXml.matches(bytes);
+            result.readOnly = true;
+            return result;
+        }
+        FileFormat type = FileFormat.inspect(file, Util.mimeFor(file.getName()));
+        if (type.category != FileFormat.Category.TEXT && file.length() > 0) {
+            throw new IOException("Not text. Open in Hex instead.");
+        }
+        result.readOnly = type.readOnly || getIntent().getBooleanExtra("readonly", false);
+        result.encoding = choice == null ? type.encoding : choice;
+        if ("AXML".equals(type.encoding)) {
+            if (file.length() > AndroidXml.MAX_INPUT) throw new IOException("Android XML is too large.");
+            result.text = AndroidXml.read(java.nio.file.Files.readAllBytes(file.toPath()));
+            result.binary = true;
+            result.readOnly = true;
+        } else if (file.length() > MAX_EDIT_BYTES) {
+            result.text = TextDocument.preview(file, result.encoding);
+            result.preview = true;
+            result.readOnly = true;
+            result.newline = type.newline;
+        } else {
+            result.document = TextDocument.load(file, result.encoding);
+            result.encoding = result.document.encoding;
+            result.newline = result.document.ending;
+            result.text = result.document.text;
+            result.readOnly |= "Mixed".equals(result.newline);
+        }
+        return result;
+    }
+
+    private void loadFile(final String choice) {
+        final Opened[] result = new Opened[1];
+        Ops.runSafe(this, getString(R.string.opening), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                try {
+                    result[0] = readDocument(choice, progress);
+                } catch (java.nio.charset.CharacterCodingException e) {
+                    if (archiveEntry != null) throw e;
+                    result[0] = new Opened();
+                    result[0].badEncoding = true;
+                }
+                progress.check();
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                Opened opened = result[0];
+                if (opened.badEncoding) {
+                    toast(R.string.safe_invalid_encoding);
+                    pickEncoding();
+                    return;
+                }
+                find.close();
+                document = opened.document;
+                encoding = opened.encoding;
+                newline = opened.newline;
+                readOnly = opened.readOnly;
+                preview = opened.preview;
+                binaryXml = opened.binary;
+                history.reset();
+                changing = true;
+                editor.setText(opened.text);
+                editor.setEnabled(true);
+                editor.setTextIsSelectable(readOnly);
+                editor.setKeyListener(readOnly ? null : originalKeys);
+                editor.setSelection(savedCursor());
+                changing = false;
+                loaded = true;
+                gutter.refresh();
+                updateTitle();
+                highlight();
+                if (preview) toast(R.string.ed_large_notice);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (!loaded) finish();
+            }
+        });
+    }
+
+    private boolean xml() {
+        String file = name().toLowerCase(Locale.ROOT);
+        return binaryXml || file.endsWith(".xml") || file.endsWith(".html") || file.endsWith(".svg");
+    }
+
+    private void updateTitle() {
+        String mark = history.dirty() ? " •" : "";
+        title.setText(name() + mark);
+        setTitle(name() + mark);
+        String badge = !loaded ? getString(R.string.opening) : binaryXml ? getString(R.string.ed_binary_xml)
+                : (xml() ? getString(R.string.ed_xml) + " · " : "") + encoding;
+        if (loaded) {
+            if (readOnly) badge += " · " + getString(R.string.safe_read_only);
+            else badge += " · " + newline;
+            if (preview) badge += " · " + getString(R.string.ed_preview);
+        }
+        status.setText(badge);
+        findViewById(R.id.ed_symbols).setVisibility(loaded && !readOnly && !find.visible()
+                ? View.VISIBLE : View.GONE);
+        enable(R.id.ed_save_now, loaded && !readOnly && history.dirty());
+        enable(R.id.ed_format, loaded && !readOnly && CodeFormat.supports(name()));
+        enable(R.id.ed_status, loaded);
+        enable(R.id.ed_undo, !readOnly && history.canUndo());
+        enable(R.id.ed_redo, !readOnly && history.canRedo());
+        enable(R.id.ed_find, loaded);
+        enable(R.id.ed_more, loaded);
+    }
+
+    private void enable(int id, boolean value) {
+        View action = findViewById(id);
+        action.setEnabled(value);
+        action.setAlpha(value ? 1f : 0.38f);
+    }
+
+    @Override
+    public void onClick(View view) {
+        int id = view.getId();
+        if (id == R.id.ed_back) onBackPressed();
+        else if (id == R.id.ed_undo) step(true);
+        else if (id == R.id.ed_redo) step(false);
+        else if (id == R.id.ed_find) find.open(!readOnly, false);
+        else if (id == R.id.ed_more) showMenu(view);
+        else if (id == R.id.ed_format) formatCode();
+        else if (id == R.id.ed_save_now) save(false);
+        else if (id == R.id.ed_status) positionInfo();
+    }
+
+    private void positionInfo() {
+        final int offset = Math.max(0, editor.getSelectionStart());
+        final int line = gutter.lineAt(offset);
+        if (document == null || readOnly) {
+            goToLine();
+            return;
+        }
+        final String prefix = editor.getText().subSequence(0, offset).toString();
+        final TextDocument original = document;
+        final int[] bytes = new int[1];
+        Ops.runSafe(this, getString(R.string.opening), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                bytes[0] = original.encode(prefix).length;
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                new AlertDialog.Builder(TextEditorActivity.this)
+                        .setTitle(getString(R.string.ed_cursor_position, line, bytes[0]))
+                        .setItems(new String[]{getString(R.string.go_to_line), getString(R.string.ed_byte_label),
+                                getString(R.string.ed_percent_label), getString(R.string.ed_convert_output)},
+                                new android.content.DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(android.content.DialogInterface d, int which) {
+                                        if (which == 0) goToLine();
+                                        else if (which == 1) goToByte();
+                                        else if (which == 2) goToPercent();
+                                        else convertOutput();
+                                    }
+                                })
+                        .show();
+            }
+        }, null);
+    }
+
+    private void formatCode() {
+        if (readOnly || document == null) return;
+        final String content = editor.getText().toString();
+        final int version = history.revision();
+        final String[] formatted = new String[1];
+        Ops.runSafe(this, getString(R.string.ed_format_code), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                formatted[0] = CodeFormat.apply(name(), content);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (formatted[0].equals(content) || history.revision() != version) return;
+                new AlertDialog.Builder(TextEditorActivity.this)
+                        .setMessage(R.string.ed_format_note)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int which) {
+                                if (history.revision() == version) {
+                                    editor.getText().replace(0, editor.length(), formatted[0]);
+                                }
+                            }
+                        }).show();
+            }
+        }, null);
+    }
+
+    private void showMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.inflate(R.menu.menu_editor);
+        Menu menu = popup.getMenu();
+        for (int id : new int[]{R.id.ed_save, R.id.ed_save_as, R.id.ed_replace_mode}) {
+            menu.findItem(id).setVisible(!readOnly && document != null);
+        }
+        menu.findItem(R.id.ed_convert).setVisible(!readOnly && document != null);
+        menu.findItem(R.id.ed_byte_offset).setVisible(document != null && !readOnly);
+        menu.findItem(R.id.ed_color).setVisible(document != null && !readOnly);
+        menu.findItem(R.id.ed_indent).setVisible(document != null && !readOnly)
+                .setChecked(Prefs.autoIndent(this));
+        menu.findItem(R.id.ed_wrap).setChecked(Prefs.editorWrap(this));
+        menu.findItem(R.id.ed_encoding).setVisible(archiveEntry == null && !binaryXml);
+        menu.findItem(R.id.ed_hex).setVisible(archiveEntry == null);
+        popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                int id = item.getItemId();
+                if (id == R.id.ed_save) save(false);
+                else if (id == R.id.ed_save_as) saveAs();
+                else if (id == R.id.ed_replace_mode) find.open(!readOnly, true);
+                else if (id == R.id.ed_goto) goToLine();
+                else if (id == R.id.ed_encoding) pickEncoding();
+                else if (id == R.id.ed_convert) convertOutput();
+                else if (id == R.id.ed_percent) goToPercent();
+                else if (id == R.id.ed_byte_offset) goToByte();
+                else if (id == R.id.ed_color) EditorColor.show(TextEditorActivity.this, editor);
+                else if (id == R.id.ed_indent) {
+                    Prefs.setAutoIndent(TextEditorActivity.this, !Prefs.autoIndent(TextEditorActivity.this));
+                } else if (id == R.id.ed_wrap) {
+                    Prefs.setEditorWrap(TextEditorActivity.this, !Prefs.editorWrap(TextEditorActivity.this));
+                    editor.setHorizontallyScrolling(!Prefs.editorWrap(TextEditorActivity.this));
+                    gutter.invalidate();
+                } else if (id == R.id.ed_font) {
+                    int size = Prefs.editorFontSize(TextEditorActivity.this) + 2;
+                    if (size > 30) size = 10;
+                    Prefs.setEditorFontSize(TextEditorActivity.this, size);
+                    editor.setTextSize(size);
+                    gutter.resize();
+                } else if (id == R.id.ed_hex) {
+                    startActivity(new Intent(TextEditorActivity.this, HexEditorActivity.class)
+                            .putExtra("path", path).putExtra("format", "Text"));
+                } else return false;
+                return true;
+            }
+        });
+        popup.show();
+    }
+
+    private void step(boolean undo) {
+        if (readOnly) return;
+        EditorHistory.Change edit = history.step(undo);
+        if (edit == null) return;
+        String old = undo ? edit.after : edit.before;
+        String value = undo ? edit.before : edit.after;
+        changing = true;
+        try {
+            editor.getText().replace(edit.offset, edit.offset + old.length(), value);
+            editor.setSelection(edit.offset + value.length());
+        } finally {
+            changing = false;
+        }
+        changed();
+    }
+
+    private void goToLine() {
+        final EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("1 – " + gutter.lines());
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.go_to_line)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        try {
+                            int line = Integer.parseInt(input.getText().toString());
+                            if (line >= 1 && line <= gutter.lines()) {
+                                int offset = gutter.offset(line);
+                                editor.setSelection(offset);
+                                editor.bringPointIntoView(offset);
+                                return;
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                        Toast.makeText(TextEditorActivity.this, getString(R.string.ed_invalid_line,
+                                gutter.lines()), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void highlight() {
+        final Editable text = editor.getText();
+        int length = text.length();
+        for (ForegroundColorSpan span : text.getSpans(0, length, ForegroundColorSpan.class)) {
+            text.removeSpan(span);
+        }
+        if (length == 0 || length > HIGHLIGHT_LIMIT) return;
+        if (xml()) {
+            XmlSyntax.scan(text.toString(), new XmlSyntax.Sink() {
+                private int tokens;
+
+                @Override
+                public void token(int start, int end, XmlSyntax.Kind kind) {
+                    if (++tokens > 12000) return;
+                    int color;
+                    switch (kind) {
+                        case PREFIX: color = prefixColor; break;
+                        case ATTRIBUTE: color = attrColor; break;
+                        case VALUE: color = valueColor; break;
+                        case COMMENT: color = commentColor; break;
+                        default: color = tagColor;
+                    }
+                    text.setSpan(new ForegroundColorSpan(color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            });
+        } else if (syntaxEnabled()) {
+            int start = 0;
+            for (int i = 0; i <= length; i++) {
+                if (i == length || text.charAt(i) == '\n') {
+                    highlightLine(text, text, start, i);
+                    start = i + 1;
+                }
+            }
+        }
+    }
 
     private static final Set<String> KEYWORDS = new HashSet<>(Arrays.asList(
             "abstract", "assert", "break", "case", "catch", "class", "const", "continue", "default",
@@ -77,259 +535,11 @@ public class TextEditorActivity extends Activity {
             "use", "mod", "impl", "fn", "elif", "def", "lambda", "pass", "yield", "with", "as", "in",
             "is", "not", "and", "or", "True", "False", "None", "null", "true", "false", "end"));
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        Prefs.applyTheme(this);
-        super.onCreate(savedInstanceState);
-        path = getIntent().getStringExtra("path");
-        readOnly = getIntent().getBooleanExtra("readonly", false);
-        setContentView(buildUi());
-        loadFile();
-    }
-
-    private View buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        gutter = new TextView(this);
-        gutter.setTypeface(Typeface.MONOSPACE);
-        gutter.setTextSize(Prefs.editorFontSize(this));
-        gutter.setPadding(Icons.dp(this, 6), Icons.dp(this, 8), Icons.dp(this, 6), Icons.dp(this, 8));
-        gutter.setIncludeFontPadding(false);
-        gutter.setTextColor(0xFF8A8F98);
-        root.addView(gutter, new LinearLayout.LayoutParams(Icons.dp(this, 44),
-                ViewGroup.LayoutParams.MATCH_PARENT));
-
-        editor = new EditText(this);
-        editor.setTypeface(Typeface.MONOSPACE);
-        editor.setTextSize(Prefs.editorFontSize(this));
-        editor.setBackgroundColor(Color.TRANSPARENT);
-        editor.setPadding(Icons.dp(this, 4), Icons.dp(this, 8), Icons.dp(this, 8), Icons.dp(this, 400));
-        editor.setSingleLine(false);
-        editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        editor.setHorizontallyScrolling(!Prefs.editorWrap(this));
-        editor.addTextChangedListener(new TextWatcher() {
-            private boolean undoable = true;
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                if (undoable && count != 0 || undoable && after != 0) {
-                    undoStack.push(new int[]{start, count, after});
-                    undoText.push(s.subSequence(start, start + count));
-                    redoStack.clear();
-                    redoText.clear();
-                    if (undoStack.size() > 500) {
-                        undoStack.removeFirst();
-                        undoText.removeFirst();
-                    }
-                }
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (!highlightSuspended) {
-                    dirty = true;
-                    updateTitle();
-                    highlight();
-                }
-                updateGutter();
-            }
-        });
-
-        scrollHost = new ScrollView(this);
-        scrollHost.setFillViewport(true);
-        scrollHost.addView(editor, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scrollHost, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        return root;
-    }
-
-    private void loadFile() {
-        final String p = path;
-        if (p.startsWith("content://")) {
-            toast(R.string.unsupported_location);
-            finish();
-            return;
-        }
-        long size = new File(p).length();
-        if (size > MAX_EDIT_BYTES) {
-            readOnly = true;
-        }
-        if (readOnly) {
-            loadPagedReadOnly();
-            return;
-        }
-        Ops.run(this, getString(R.string.opening), new Ops.Job() {
-            @Override
-            public void run(long token) throws Exception {
-                handle = NativeEngine.openText(p, token);
-                if (handle < 0) {
-                    throw new Exception("cannot open");
-                }
-            }
-        }, new Runnable() {
-            @Override
-            public void run() {
-                Object[] info = NativeEngine.textInfo(handle);
-                encoding = String.valueOf(info[0]);
-                hasBom = Boolean.parseBoolean(String.valueOf(info[1]));
-                newline = String.valueOf(info[2]);
-                highlightSuspended = true;
-                editor.setText(NativeEngine.readText(handle));
-                highlightSuspended = false;
-                updateTitle();
-                updateGutter();
-                highlight();
-            }
-        });
-    }
-
-    /** Files above the edit limit: read-only page view with navigation. */
-    private void loadPagedReadOnly() {
-        setContentView(buildPagedView());
-        page(0);
-    }
-
-    private long pageOffset = 0;
-
-    private void buildPagedView2() {
-        // intentionally empty (kept simple)
-    }
-
-    private View buildPagedView() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        final TextView text = new TextView(this);
-        text.setTypeface(Typeface.MONOSPACE);
-        text.setTextSize(Prefs.editorFontSize(this));
-        text.setTextIsSelectable(true);
-        ScrollView sc = new ScrollView(this);
-        sc.addView(text);
-        root.addView(sc, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER);
-        TextView prev = new TextView(this);
-        prev.setText("◀ ");
-        TextView next = new TextView(this);
-        next.setText(" ▶");
-        TextView status = new TextView(this);
-        prev.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (pageOffset > 0) {
-                    page(Math.max(0, pageOffset - 256 * 1024));
-                    scrollToStatus(status);
-                }
-            }
-        });
-        next.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (!eofReached) {
-                    page(nextOffset);
-                    scrollToStatus(status);
-                }
-            }
-        });
-        bar.addView(prev);
-        bar.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(next);
-        statusRef = status;
-        root.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return root;
-    }
-
-    private void scrollToStatus(TextView status) {
-        // no-op hook kept for layout clarity
-    }
-
-    private TextView statusRef;
-    private long nextOffset = 0;
-    private boolean eofReached = false;
-
-    private void page(final long offset) {
-        Ops.run(this, getString(R.string.opening), new Ops.Job() {
-            @Override
-            public void run(long token) throws Exception {
-                pageResult = NativeEngine.readTextPage(path, encoding, offset, 256 * 1024, token);
-            }
-        }, new Runnable() {
-            @Override
-            public void run() {
-                Object[] r = pageResult;
-                if (r == null) {
-                    return;
-                }
-                pageOffset = offset;
-                editor = null;
-                TextView text = (TextView) ((ScrollView) ((ViewGroup) getWindow().getDecorView()
-                        .findViewById(android.R.id.content)).getChildAt(0))
-                        .getChildAt(0);
-                // simpler: find the single TextView we built
-                text.setText(String.valueOf(r[0]));
-                nextOffset = ((Number) r[1]).longValue();
-                eofReached = Boolean.parseBoolean(String.valueOf(r[2]));
-                if (statusRef != null) {
-                    statusRef.setText(Util.human(offset) + " / " + Util.human(((Number) r[3]).longValue()));
-                }
-                updateTitle();
-            }
-        });
-    }
-
-    private Object[] pageResult;
-
-    private void updateGutter() {
-        if (editor == null) {
-            return;
-        }
-        Layout l = editor.getLayout();
-        int lines = editor.getLineCount();
-        StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= lines; i++) {
-            sb.append(i).append('\n');
-        }
-        gutter.setText(sb.toString());
-        gutter.setTextSize(Prefs.editorFontSize(this));
-    }
-
-    private void highlight() {
-        if (editor == null || readOnly) {
-            return;
-        }
-        Editable s = editor.getText();
-        if (s.length() > 200_000) {
-            return; // skip on very large content (still fully editable)
-        }
-        SpannableString sp = new SpannableString(s);
-        // Clear previous spans
-        ForegroundColorSpan[] old = sp.getSpans(0, sp.length(), ForegroundColorSpan.class);
-        for (ForegroundColorSpan o : old) {
-            sp.removeSpan(o);
-        }
-        int n = sp.length();
-        int i = 0;
-        int lineStart = 0;
-        while (i <= n) {
-            if (i == n || s.charAt(i) == '\n') {
-                highlightLine(sp, s, lineStart, i);
-                lineStart = i + 1;
-            }
-            i++;
-        }
-        highlightSuspended = true;
-        editor.setText(sp);
-        editor.setSelection(Math.min(editor.getSelectionStart(), n));
-        highlightSuspended = false;
+    private boolean syntaxEnabled() {
+        String name = name().toLowerCase(Locale.ROOT);
+        String ext = name.substring(name.lastIndexOf('.') + 1);
+        return (" java kt c cpp h rs js ts py sh go sql xml html json css yaml yml toml ")
+                .contains(" " + ext + " ");
     }
 
     private void highlightLine(Spannable sp, CharSequence text, int start, int end) {
@@ -337,11 +547,11 @@ public class TextEditorActivity extends Activity {
         while (j < end) {
             char c = text.charAt(j);
             if (c == '/' && j + 1 < end && text.charAt(j + 1) == '/') {
-                sp.setSpan(new ForegroundColorSpan(COLOR_COMMENT), j, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(commentColor), j, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 return;
             }
             if (c == '#' && looksPythonLike()) {
-                sp.setSpan(new ForegroundColorSpan(COLOR_COMMENT), j, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(commentColor), j, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 return;
             }
             if (c == '"' || c == '\'') {
@@ -353,7 +563,7 @@ public class TextEditorActivity extends Activity {
                     k++;
                 }
                 if (k <= end) {
-                    sp.setSpan(new ForegroundColorSpan(COLOR_STRING), j, Math.min(end, k + 1),
+                    sp.setSpan(new ForegroundColorSpan(valueColor), j, Math.min(end, k + 1),
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     j = k + 1;
                     continue;
@@ -364,7 +574,7 @@ public class TextEditorActivity extends Activity {
                 while (k < end && (Character.isLetterOrDigit(text.charAt(k)) || text.charAt(k) == '.')) {
                     k++;
                 }
-                sp.setSpan(new ForegroundColorSpan(COLOR_NUMBER), j, k, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(numberColor), j, k, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 j = k;
                 continue;
             }
@@ -375,7 +585,7 @@ public class TextEditorActivity extends Activity {
                 }
                 String word = String.valueOf(text.subSequence(j, k));
                 if (KEYWORDS.contains(word)) {
-                    sp.setSpan(new ForegroundColorSpan(COLOR_KEYWORD), j, k, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    sp.setSpan(new ForegroundColorSpan(tagColor), j, k, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
                 j = k;
                 continue;
@@ -385,193 +595,134 @@ public class TextEditorActivity extends Activity {
     }
 
     private boolean looksPythonLike() {
-        String lower = path.toLowerCase();
+        String lower = name().toLowerCase(Locale.ROOT);
         return lower.endsWith(".py") || lower.endsWith(".sh") || lower.endsWith(".yml")
                 || lower.endsWith(".yaml") || lower.endsWith(".toml") || lower.endsWith("dockerfile");
     }
 
-    private void updateTitle() {
-        String mark = dirty ? " •" : "";
-        setTitle(new File(path).getName() + mark + (readOnly ? " (" + getString(R.string.read_only) + ")" : ""));
+    private String cursorKey() {
+        SafeWrite.Revision rev = document.revision;
+        return UUID.nameUUIDFromBytes(path.getBytes(StandardCharsets.UTF_8))
+                + ":" + rev.size + ":" + rev.modified;
     }
 
-    // ---------------- menu actions ----------------
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_editor, menu);
-        return true;
+    private int savedCursor() {
+        if (document == null) return 0;
+        int cursor = getSharedPreferences("editor_cursors", MODE_PRIVATE).getInt(cursorKey(), 0);
+        return Math.max(0, Math.min(cursor, editor.length()));
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.ed_save) {
-            save(false);
-            return true;
-        } else if (id == R.id.ed_save_as) {
-            saveAs();
-            return true;
-        } else if (id == R.id.ed_undo) {
-            undo();
-            return true;
-        } else if (id == R.id.ed_redo) {
-            redo();
-            return true;
-        } else if (id == R.id.ed_search) {
-            findReplace(false);
-            return true;
-        } else if (id == R.id.ed_replace) {
-            findReplace(true);
-            return true;
-        } else if (id == R.id.ed_goto) {
-            goToLine();
-            return true;
-        } else if (id == R.id.ed_encoding) {
-            pickEncoding();
-            return true;
-        } else if (id == R.id.ed_wrap) {
-            Prefs.setEditorWrap(this, !Prefs.editorWrap(this));
-            editor.setHorizontallyScrolling(!Prefs.editorWrap(this));
-            return true;
-        } else if (id == R.id.ed_font) {
-            int newSize = Prefs.editorFontSize(this) + 2;
-            if (newSize > 30) {
-                newSize = 10;
-            }
-            Prefs.setEditorFontSize(this, newSize);
-            editor.setTextSize(newSize);
-            gutter.setTextSize(newSize);
-            updateGutter();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    private void undo() {
-        if (undoStack.isEmpty() || editor == null) {
-            return;
-        }
-        int[] op = undoStack.pop();
-        CharSequence removed = undoText.pop();
-        // op = [start, beforeCount, afterCount]
-        int start = op[0];
-        int afterCount = op[2];
-        Editable s = editor.getText();
-        redoStack.push(new int[]{start, op[1], afterCount});
-        redoText.push(s.subSequence(start, start + afterCount));
-        highlightSuspended = true;
-        s.replace(start, start + afterCount, removed);
-        highlightSuspended = false;
-        highlight();
-        updateGutter();
-    }
-
-    private void redo() {
-        if (redoStack.isEmpty() || editor == null) {
-            return;
-        }
-        int[] op = redoStack.pop();
-        CharSequence inserted = redoText.pop();
-        int start = op[0];
-        int beforeCount = op[1];
-        Editable s = editor.getText();
-        undoStack.push(new int[]{start, beforeCount, inserted.length()});
-        undoText.push(s.subSequence(start, start + beforeCount));
-        highlightSuspended = true;
-        s.replace(start, start + beforeCount, inserted);
-        highlightSuspended = false;
-        highlight();
-        updateGutter();
-    }
-
-    private void findReplace(final boolean allowReplace) {
-        View v = LayoutInflater.from(this).inflate(R.layout.dialog_find_replace, null);
-        final EditText find = v.findViewById(R.id.fr_find);
-        final EditText replace = v.findViewById(R.id.fr_replace);
-        final android.widget.CheckBox ignoreCase = v.findViewById(R.id.fr_ignore_case);
-        replace.setVisibility(allowReplace ? View.VISIBLE : View.GONE);
-        if (editor != null && editor.hasSelection()) {
-            find.setText(editor.getText().subSequence(editor.getSelectionStart(), editor.getSelectionEnd()));
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(allowReplace ? R.string.replace : R.string.search)
-                .setView(v)
-                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        doFind(find.getText().toString(), allowReplace ? replace.getText().toString() : null,
-                                ignoreCase.isChecked());
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void doFind(String needle, String replacement, boolean ignoreCase) {
-        if (editor == null || needle.isEmpty()) {
-            return;
-        }
-        Editable s = editor.getText();
-        String hay = s.toString();
-        String n = ignoreCase ? needle.toLowerCase() : needle;
-        int from = Math.max(0, editor.getSelectionEnd());
-        int idx;
-        if (ignoreCase) {
-            idx = hay.toLowerCase().indexOf(n, Math.min(from, hay.length()));
-            if (idx < 0) {
-                idx = hay.toLowerCase().indexOf(n);
-            }
-        } else {
-            idx = hay.indexOf(n, Math.min(from, hay.length()));
-            if (idx < 0) {
-                idx = hay.indexOf(n);
-            }
-        }
-        if (idx < 0) {
-            toast(R.string.not_found);
-            return;
-        }
-        if (replacement != null) {
-            highlightSuspended = true;
-            s.replace(idx, idx + n.length(), replacement);
-            highlightSuspended = false;
-            idx = idx + replacement.length();
-            dirty = true;
-        }
-        editor.setSelection(idx, idx + (replacement != null ? 0 : n.length()));
-        // Ensure visible: approximate by moving cursor (EditText auto-scrolls).
-        highlight();
-    }
-
-    private void goToLine() {
-        if (editor == null) {
-            return;
-        }
+    private void goToByte() {
         final EditText input = new EditText(this);
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setHint(R.string.hex_offset_hint);
         new AlertDialog.Builder(this)
-                .setTitle(R.string.go_to_line)
+                .setTitle(R.string.ed_byte_label)
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
+                    public void onClick(android.content.DialogInterface dialog, int which) {
                         try {
-                            int line = Integer.parseInt(input.getText().toString()) - 1;
-                            if (line < 0) {
-                                line = 0;
-                            }
-                            if (line >= editor.getLineCount()) {
-                                line = editor.getLineCount() - 1;
-                            }
-                            int start = editor.getLayout().getLineStart(line);
-                            editor.setSelection(start);
-                        } catch (Exception ignored) {
+                            jumpToByte(HexPage.parseOffset(input.getText().toString()));
+                        } catch (NumberFormatException invalid) {
+                            toast(R.string.bad_offset);
                         }
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void jumpToByte(final long offset) {
+        final TextDocument original = document;
+        final String content = editor.getText().toString();
+        final int[] index = new int[1];
+        Ops.runSafe(this, getString(R.string.ed_byte_label), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                index[0] = original.cursorAtByte(content, offset);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (original != document || index[0] > editor.length()) return;
+                editor.setSelection(index[0]);
+                editor.bringPointIntoView(index[0]);
+            }
+        }, null);
+    }
+
+    private void goToPercent() {
+        final EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("0 – 100");
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ed_percent_label)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        try {
+                            int value = Integer.parseInt(input.getText().toString());
+                            if (value >= 0 && value <= 100) {
+                                int offset = (int) (editor.length() * (long) value / 100);
+                                if (offset < editor.length() && Character.isLowSurrogate(
+                                        editor.getText().charAt(offset))) offset = Math.max(0, offset - 1);
+                                editor.setSelection(offset);
+                                editor.bringPointIntoView(offset);
+                                return;
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                        toast(R.string.ed_bad_percent);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void convertOutput() {
+        if (readOnly || document == null) return;
+        View layout = getLayoutInflater().inflate(R.layout.dialog_convert, null);
+        final Spinner charset = layout.findViewById(R.id.output_charset);
+        final Spinner lines = layout.findViewById(R.id.output_lines);
+        charset.setSelection(indexIn(getResources().getStringArray(R.array.editor_output_encodings), encoding));
+        lines.setSelection(indexIn(getResources().getStringArray(R.array.editor_endings), newline));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ed_convert_output)
+                .setView(layout)
+                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        applyOutput(charset.getSelectedItem().toString(), lines.getSelectedItem().toString());
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void applyOutput(final String charset, final String lines) {
+        if (charset.equals(encoding) && lines.equals(newline)) return;
+        final String content = editor.getText().toString();
+        final TextDocument original = document;
+        final TextDocument[] converted = new TextDocument[1];
+        Ops.runSafe(this, getString(R.string.ed_convert_output), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                converted[0] = original.convert(charset, lines, content);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (document != original) return;
+                document = converted[0];
+                encoding = document.encoding;
+                newline = document.ending;
+                history.formatChanged();
+                updateTitle();
+            }
+        }, null);
     }
 
     private void pickEncoding() {
@@ -582,9 +733,22 @@ public class TextEditorActivity extends Activity {
                         new android.content.DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(android.content.DialogInterface d, int w) {
-                                encoding = String.valueOf(options[w]);
                                 d.dismiss();
-                                reloadAsEncoding();
+                                final String choice = String.valueOf(options[w]);
+                                if (!history.dirty()) {
+                                    loadFile(choice);
+                                    return;
+                                }
+                                new AlertDialog.Builder(TextEditorActivity.this)
+                                        .setMessage(R.string.safe_encoding_change)
+                                        .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                                            @Override
+                                            public void onClick(android.content.DialogInterface d, int which) {
+                                                loadFile(choice);
+                                            }
+                                        })
+                                        .setNegativeButton(android.R.string.cancel, null)
+                                        .show();
                             }
                         })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -600,21 +764,6 @@ public class TextEditorActivity extends Activity {
         return 0;
     }
 
-    private void reloadAsEncoding() {
-        if (readOnly || handle < 0) {
-            return;
-        }
-        Ops.run(this, getString(R.string.reloading), new Ops.Job() {
-            @Override
-            public void run(long token) throws Exception {
-                // Re-open by closing + reopening is engine-side implicit; here
-                // we just re-read with the chosen encoding via save-round-trip:
-                NativeEngine.setText(handle, NativeEngine.readText(handle));
-            }
-        }, null);
-        Toast.makeText(this, getString(R.string.encoding_set, encoding), Toast.LENGTH_SHORT).show();
-    }
-
     private void saveAs() {
         final EditText input = new EditText(this);
         input.setText(path + ".new");
@@ -624,10 +773,12 @@ public class TextEditorActivity extends Activity {
                 .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
-                        final String dst = input.getText().toString().trim();
-                        path = dst;
-                        readOnly = new File(dst).exists() && !new File(dst).canWrite();
-                        save(false);
+                        String dst = input.getText().toString();
+                        if (!PaneTransfer.isLocal(dst)) {
+                            toast(R.string.folder_path_invalid);
+                            return;
+                        }
+                        saveTo(new File(dst), false);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -635,35 +786,45 @@ public class TextEditorActivity extends Activity {
     }
 
     private void save(final boolean finishAfter) {
-        if (readOnly || editor == null) {
-            if (finishAfter) {
-                finish();
-            }
-            return;
-        }
+        saveTo(null, finishAfter);
+    }
+
+    private void saveTo(final File destination, final boolean finishAfter) {
+        if (readOnly || document == null) return;
         final String content = editor.getText().toString();
-        Ops.run(this, getString(R.string.saving), new Ops.Job() {
+        final TextDocument original = document;
+        final int version = history.revision();
+        final SafeWrite.Commit[] result = new SafeWrite.Commit[1];
+        Ops.runSafe(this, getString(R.string.saving), new Ops.SafeJob() {
             @Override
-            public void run(long token) throws Exception {
-                NativeEngine.setText(handle, content);
-                NativeEngine.saveText(handle, encoding, newline, hasBom, true, token);
+            public void run(SafeArchive.Progress progress) throws Exception {
+                byte[] data = original.encode(content);
+                result[0] = destination == null ? SafeWrite.save(original.revision, data, progress)
+                        : SafeWrite.saveAs(destination, data, progress);
             }
         }, new Runnable() {
             @Override
             public void run() {
-                dirty = false;
+                document = original.saved(result[0], content);
+                path = document.revision.file.getPath();
+                history.saved(version);
+                highlight();
                 updateTitle();
-                toast(R.string.saved);
-                if (finishAfter) {
-                    finish();
-                }
+                if (result[0].backup == null) toast(R.string.saved);
+                else Toast.makeText(TextEditorActivity.this,
+                        getString(R.string.safe_created, result[0].backup.getName()), Toast.LENGTH_LONG).show();
+                if (finishAfter && !history.dirty()) finish();
             }
-        });
+        }, null);
     }
 
     @Override
     public void onBackPressed() {
-        if (!readOnly && dirty) {
+        if (find.visible()) {
+            find.close();
+            return;
+        }
+        if (!readOnly && history.dirty()) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.unsaved_message)
@@ -688,11 +849,13 @@ public class TextEditorActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
-        if (handle >= 0) {
-            NativeEngine.closeText(handle);
-            handle = -1;
+        if (document != null && loaded && !history.dirty() && editor.getSelectionStart() >= 0) {
+            getSharedPreferences("editor_cursors", MODE_PRIVATE).edit()
+                    .putInt(cursorKey(), editor.getSelectionStart()).apply();
         }
+        if (editor != null) editor.removeCallbacks(paintSyntax);
+        if (find != null) find.dispose();
+        super.onDestroy();
     }
 
     private void toast(int res) {

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/colorBackground"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/selection_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="?android:attr/textColorPrimary" />
+
+        <LinearLayout style="@style/SelectionRow">
+
+            <Button
+                android:id="@+id/action_copy"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_copy"
+                android:text="@string/copy" />
+
+            <Button
+                android:id="@+id/action_move"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_move"
+                android:text="@string/move" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SelectionRow">
+
+            <Button
+                android:id="@+id/action_link"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_link"
+                android:text="@string/create_link" />
+
+            <Button
+                android:id="@+id/action_rename"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_rename"
+                android:text="@string/rename" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SelectionRow">
+
+            <Button
+                android:id="@+id/action_delete"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_delete"
+                android:text="@string/trash_move"
+                android:textColor="?android:attr/colorError"
+                android:drawableTint="?android:attr/colorError" />
+
+            <Button
+                android:id="@+id/action_compress"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_archive"
+                android:text="@string/compress" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SelectionRow">
+
+            <Button
+                android:id="@+id/action_properties"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_properties"
+                android:text="@string/properties" />
+
+            <Button
+                android:id="@+id/action_share"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_share"
+                android:text="@string/share" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SelectionRow">
+
+            <Button
+                android:id="@+id/action_extract"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_extract"
+                android:text="@string/extract_to"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SelectionRow">
+
+            <Button
+                android:id="@+id/action_open_with"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_open_with"
+                android:text="@string/safe_open_as" />
+
+            <Button
+                android:id="@+id/action_bookmark"
+                style="@style/SelectionCommand"
+                android:drawableStart="@drawable/ic_selection_bookmark"
+                android:text="@string/add_bookmarks" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

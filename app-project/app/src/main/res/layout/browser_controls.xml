@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/browser_controls"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="?android:attr/colorBackground"
+    android:paddingVertical="4dp">
+
+    <ImageButton
+        android:id="@+id/browser_back"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_back"
+        android:contentDescription="@string/back" />
+
+    <ImageButton
+        android:id="@+id/browser_forward"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_forward"
+        android:contentDescription="@string/forward" />
+
+    <ImageButton
+        android:id="@+id/browser_create"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_create"
+        android:contentDescription="@string/create" />
+
+    <ImageButton
+        android:id="@+id/browser_switch"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_switch"
+        android:contentDescription="@string/sync_pane" />
+
+    <ImageButton
+        android:id="@+id/browser_up"
+        style="@style/BrowserControl"
+        android:src="@drawable/ic_up"
+        android:contentDescription="@string/up_or_path" />
+</LinearLayout>

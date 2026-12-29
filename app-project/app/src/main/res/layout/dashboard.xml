@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dashboard"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:orientation="vertical">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/storage_volumes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/dashboard_scope"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:textSize="14sp"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/dashboard_images"
+                style="@style/DashboardAction"
+                android:text="@string/dashboard_images" />
+            <Button
+                android:id="@+id/dashboard_video"
+                style="@style/DashboardAction"
+                android:text="@string/dashboard_video" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/dashboard_audio"
+                style="@style/DashboardAction"
+                android:text="@string/dashboard_audio" />
+            <Button
+                android:id="@+id/dashboard_docs"
+                style="@style/DashboardAction"
+                android:text="@string/dashboard_docs" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/dashboard_archives"
+                style="@style/DashboardAction"
+                android:text="@string/dashboard_archives" />
+            <Button
+                android:id="@+id/dashboard_recent"
+                style="@style/DashboardAction"
+                android:text="@string/dashboard_recent" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/dashboard_pins"
+                style="@style/DashboardAction"
+                android:text="@string/workspace_pinned" />
+            <Button
+                android:id="@+id/dashboard_trash"
+                style="@style/DashboardAction"
+                android:text="@string/trash" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

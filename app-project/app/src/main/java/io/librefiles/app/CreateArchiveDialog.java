@@ -92,6 +92,17 @@ public final class CreateArchiveDialog {
                         Ops.run(activity, activity.getString(R.string.compressing), new Ops.Job() {
                             @Override
                             public void run(long token) throws Exception {
+                                String outputName = new File(dest).getName().toLowerCase(java.util.Locale.ROOT);
+                                if (!(outputName.endsWith(".zip") || outputName.endsWith(".tar.gz")
+                                        || outputName.endsWith(".tgz") || outputName.endsWith(".7z"))) {
+                                    throw new java.io.IOException("Use a ZIP, TAR.GZ or 7Z filename.");
+                                }
+                                FileSafety.trees(sources);
+                                FileSafety.forWrite(new File(dest));
+                                if (!FolderPath.validName(new File(dest).getName()) || FileSafety.sidecar(dest)
+                                        || new File(dest).exists()) {
+                                    throw new java.io.IOException("Choose a new archive name.");
+                                }
                                 String[] srcs = sources.toArray(new String[0]);
                                 int[] r;
                                 if (fmt == 0) {

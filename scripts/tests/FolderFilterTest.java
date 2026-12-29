@@ -51,6 +51,14 @@ public final class FolderFilterTest {
         FileEntry saf = new FileEntry("Tree", "saf://tree", true, 0, 0, false, false, 0);
         check(FolderFilter.selectVisible(Arrays.asList(tool, saf, other), Set.of(), false)
                 .equals(Set.of(other.path)), "skip virtual locations");
-        System.out.println("11 folder filter and selection checks passed.");
+        check(!FolderFilter.hasOnlyFiles(source, Set.of()), "Empty selection");
+        check(FolderFilter.hasOnlyFiles(source, Set.of(other.path)), "One file");
+        check(FolderFilter.hasOnlyFiles(source, selected), "Multiple files");
+        check(!FolderFilter.hasOnlyFiles(source, Set.of(directory.path)), "Folder");
+        check(!FolderFilter.hasOnlyFiles(source, Set.of(archive.path, directory.path)), "Mixed");
+        check(!FolderFilter.hasOnlyFiles(zipped, Set.of(other.path)), "Stale selection");
+        check(!FolderFilter.hasOnlyFiles(Arrays.asList(archive, archive), Set.of(archive.path, other.path)),
+                "Duplicate rows do not hide stale selections");
+        System.out.println("18 folder filter and selection checks passed.");
     }
 }

@@ -2,17 +2,11 @@ package io.librefiles.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.io.File;
 import java.util.ArrayList;
-import android.view.ViewGroup;
-import android.content.Intent;
-import android.widget.Toast;
-import io.librefiles.app.engine.NativeEngine;
+
+import io.librefiles.app.engine.FileEntry;
 
 /** File properties: type, sizes, timestamps, permissions (numeric). */
 public final class PropertiesDialog {
@@ -21,9 +15,8 @@ public final class PropertiesDialog {
         StringBuilder sb = new StringBuilder();
         for (String p : paths) {
             File f = new File(p);
-            java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
-                    java.util.Locale.US);
             sb.append(f.getName()).append('\n');
+            sb.append(activity.getString(R.string.prop_path)).append(": ").append(p).append('\n');
             sb.append(activity.getString(R.string.prop_type)).append(": ")
                     .append(f.isDirectory() ? activity.getString(R.string.folder)
                             : activity.getString(R.string.file)).append('\n');
@@ -32,18 +25,27 @@ public final class PropertiesDialog {
                         .append(Ops.human(f.length())).append(" (").append(f.length()).append(" B)\n");
             }
             sb.append(activity.getString(R.string.prop_modified)).append(": ")
-                    .append(df.format(new java.util.Date(f.lastModified()))).append('\n');
+                    .append(Util.fullDate(f.lastModified())).append('\n');
             sb.append(activity.getString(R.string.prop_readable)).append(": ")
                     .append(f.canRead() ? "✓" : "✗").append("  ")
                     .append(activity.getString(R.string.prop_writable)).append(": ")
                     .append(f.canWrite() ? "✓" : "✗").append("  ")
                     .append(activity.getString(R.string.prop_executable)).append(": ")
                     .append(f.canExecute() ? "✓" : "✗").append('\n');
-            if (f.isFile() && f.length() <= 8 * 1024 * 1024) {
+            if (f.isFile()) {
                 try {
-                    String enc = NativeEngine.detectEncoding(p);
-                    sb.append(activity.getString(R.string.prop_encoding)).append(": ").append(enc).append('\n');
-                } catch (Exception ignored) {
+                    FileFormat format = FileFormat.inspect(f, Util.mimeFor(f.getName()));
+                    sb.append(format.label).append(" · ").append(activity.getString(
+                            format.readOnly ? R.string.safe_read_only : R.string.safe_editable)).append('\n');
+                    String mime = format.mime == null ? Util.mimeFor(f.getName()) : format.mime;
+                    sb.append(activity.getString(R.string.prop_mime)).append(": ")
+                            .append(mime == null ? "application/octet-stream" : mime).append('\n');
+                    if (format.encoding != null) {
+                        sb.append(activity.getString(R.string.prop_encoding)).append(": ")
+                                .append(format.encoding).append(" · ").append(format.newline).append('\n');
+                    }
+                } catch (java.io.IOException ex) {
+                    sb.append(activity.getString(R.string.safe_unavailable)).append('\n');
                 }
             }
             sb.append('\n');
@@ -53,6 +55,24 @@ public final class PropertiesDialog {
                 .setMessage(sb.toString())
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    static String archiveDetails(Activity activity, FileEntry entry) {
+        StringBuilder text = new StringBuilder(ArchiveFolder.displayPath(entry.path));
+        text.append("\n").append(activity.getString(R.string.prop_type)).append(": ")
+                .append(activity.getString(entry.isDir ? R.string.folder : R.string.file));
+        if (!entry.isDir) {
+            String mime = Util.mimeFor(entry.name);
+            text.append("\n").append(activity.getString(R.string.prop_mime)).append(": ")
+                    .append(mime == null ? "application/octet-stream" : mime);
+            text.append("\n").append(activity.getString(R.string.prop_size)).append(": ")
+                    .append(Ops.human(entry.size)).append(" (").append(entry.size).append(" B)");
+        }
+        if (entry.mtimeMs > 0) {
+            text.append("\n").append(activity.getString(R.string.prop_modified)).append(": ")
+                    .append(Util.fullDate(entry.mtimeMs));
+        }
+        return text.append("\n").append(activity.getString(R.string.read_only)).toString();
     }
 
     private PropertiesDialog() {

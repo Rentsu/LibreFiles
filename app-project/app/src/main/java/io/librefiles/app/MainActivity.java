@@ -7,27 +7,27 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.text.InputType;
-import android.view.ActionMode;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
+import io.librefiles.app.engine.ArchiveEntry;
 import io.librefiles.app.engine.FileEntry;
 import io.librefiles.app.engine.NativeEngine;
 
@@ -39,27 +39,66 @@ public class MainActivity extends Activity implements PaneView.Listener {
 
     private PaneView paneA;
     private PaneView paneB;
-    private LinearLayout paneContainer;
     private View divider;
     private TextView pasteBar;
     private PaneView activePane;
+    private BrowserChrome chrome;
+    private boolean storageAccess;
+    private String activeTheme;
+    private int activeAccent;
+    private boolean refreshAfterTool;
+    private static final int STORAGE_PERMISSION = 10;
+    private static final int ADD_STORAGE = 20;
 
     // clipboard
     private ArrayList<String> clipboardPaths;
     private boolean clipboardMove;
 
-    private ActionMode actionMode;
     private PaneView selectionPane;
+    private TrashDialog trash;
+    private boolean dashboard;
+    private StorageDashboard storageDashboard;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        activeTheme = Prefs.getTheme(this);
+        activeAccent = Prefs.getAccent(this);
         Prefs.applyTheme(this);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        setActionBar(findViewById(R.id.browser_toolbar));
+        setContentView(R.layout.main);
+        trash = new TrashDialog(this);
+        storageDashboard = new StorageDashboard(this);
+        AppWindow.apply(this);
+        AppWindow.registerBack(this);
+        chrome = new BrowserChrome(this, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                handleBrowserCommand(view.getId());
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (selectionPane == null && paneB.getVisibility() == View.VISIBLE) {
+                    focusPane(otherPane(focusedPane()));
+                }
+            }
+        });
+        findViewById(R.id.browser_switch).setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                toggleFolderFilter();
+                return true;
+            }
+        });
+        findViewById(R.id.browser_up).setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                showFolderDialog(focusedPane());
+                return true;
+            }
+        });
         paneA = findViewById(R.id.pane_a);
         paneB = findViewById(R.id.pane_b);
-        paneContainer = findViewById(R.id.browser_panes);
         paneA.setPaneLabel(R.string.pane_a_label);
         paneB.setPaneLabel(R.string.pane_b_label);
         divider = findViewById(R.id.pane_divider);
@@ -75,38 +114,46 @@ public class MainActivity extends Activity implements PaneView.Listener {
             }
         });
 
-        // Ask for legacy storage permission on old Android; MANAGE_EXTERNAL on 11+.
-        requestStorage();
-        paneA.navigate(PaneView.LOCATION_ROOT);
-        paneB.navigate(PaneView.LOCATION_ROOT);
-        focusPane(paneA);
+        String storage = internalStorage();
+        paneA.openInitialFolder(initialPath(savedInstanceState, "pane_path_a", storage));
+        paneB.openInitialFolder(initialPath(savedInstanceState, "pane_path_b", storage));
+        focusPane(savedInstanceState != null && savedInstanceState.getBoolean("pane_active_b")
+                ? paneB : paneA);
+        storageAccess = hasStorageAccess();
+        if (storageAccess && savedInstanceState == null) {
+            openPinnedFolder(getIntent());
+        }
+        if (!storageAccess && savedInstanceState == null) {
+            requestStorage();
+        }
     }
 
     @Override
-    public void onConfigurationChanged(Configuration configuration) {
-        super.onConfigurationChanged(configuration);
-        // Keep the existing views and their navigation, filters and selections.
-        arrangePanes();
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openPinnedFolder(intent);
     }
 
-    private void arrangePanes() {
-        boolean horizontal = getResources().getBoolean(R.bool.panes_horizontal);
-        paneContainer.setOrientation(horizontal ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        int crossAxis = LinearLayout.LayoutParams.MATCH_PARENT;
-        int thickness = getResources().getDimensionPixelSize(R.dimen.pane_divider_size);
-        int paneWidth = horizontal ? 0 : crossAxis;
-        int paneHeight = horizontal ? crossAxis : 0;
-        paneA.setLayoutParams(new LinearLayout.LayoutParams(paneWidth, paneHeight, 1f));
-        paneB.setLayoutParams(new LinearLayout.LayoutParams(paneWidth, paneHeight, 1f));
-        divider.setLayoutParams(new LinearLayout.LayoutParams(
-                horizontal ? thickness : crossAxis, horizontal ? crossAxis : thickness));
+    private void openPinnedFolder(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        String path = intent.getStringExtra("pinned_folder");
+        if (!hasStorageAccess() || FolderPath.readableDirectory(path) == null) {
+            toast(R.string.shortcut_unavailable);
+            return;
+        }
+        try {
+            FileSafety.checked(new File(path));
+            finishSelection();
+            paneA.navigate(path);
+        } catch (java.io.IOException e) {
+            toast(R.string.shortcut_unavailable);
+        }
     }
 
     private void applyPaneMode() {
         boolean dual = Prefs.dualPane(this);
         paneB.setVisibility(dual ? View.VISIBLE : View.GONE);
         divider.setVisibility(dual ? View.VISIBLE : View.GONE);
-        arrangePanes();
         focusPane(dual && activePane == paneB ? paneB : paneA);
     }
 
@@ -115,64 +162,326 @@ public class MainActivity extends Activity implements PaneView.Listener {
         activePane = dual && pane == paneB ? paneB : paneA;
         paneA.setPaneState(dual, activePane == paneA);
         paneB.setPaneState(dual, activePane == paneB);
-        updatePasteBar();
+        updateBrowserChrome();
         invalidateOptionsMenu();
     }
 
     @Override
     public void onPaneFocused(PaneView pane) {
-        if (pane != activePane && actionMode == null) {
+        if (pane != activePane) {
+            finishSelection();
             focusPane(pane);
         }
     }
 
+    private String internalStorage() {
+        return Environment.getExternalStorageDirectory().getAbsolutePath();
+    }
+
+    private boolean hasStorageAccess() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return Environment.isExternalStorageManager();
+        }
+        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void requestStorage() {
         if (Build.VERSION.SDK_INT >= 30) {
-            if (!Environment.isExternalStorageManager()) {
-                new AlertDialog.Builder(this)
-                        .setTitle(R.string.storage_permission)
-                        .setMessage(R.string.storage_permission_rationale)
-                        .setPositiveButton(R.string.grant, new android.content.DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(android.content.DialogInterface d, int w) {
-                                try {
-                                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                            Uri.parse("package:" + getPackageName())));
-                                } catch (Exception e) {
-                                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-                                }
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.storage_permission)
+                    .setMessage(R.string.storage_permission_rationale)
+                    .setNeutralButton(R.string.add_storage, new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface dialog, int which) {
+                            handleBrowserCommand(R.id.drawer_add_storage);
+                        }
+                    })
+                    .setPositiveButton(R.string.grant, new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface dialog, int which) {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (android.content.ActivityNotFoundException e) {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
                             }
-                        })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-            }
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
         } else {
-            String perm = Build.VERSION.SDK_INT >= 29
-                    ? Manifest.permission.WRITE_EXTERNAL_STORAGE
-                    : Manifest.permission.READ_EXTERNAL_STORAGE;
-            if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{
-                        Manifest.permission.READ_EXTERNAL_STORAGE,
-                        Manifest.permission.WRITE_EXTERNAL_STORAGE}, 10);
-            }
+            requestPermissions(new String[]{
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERMISSION);
+        }
+    }
+
+    private String initialPath(Bundle state, String key, String fallback) {
+        if (state == null) return fallback;
+        String path = state.getString(key);
+        return PaneTransfer.isLocal(path) && !FileSafety.inTrash(path) ? path : fallback;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("pane_path_a", paneA.cwd());
+        out.putString("pane_path_b", paneB.cwd());
+        out.putBoolean("pane_active_b", activePane == paneB);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!activeTheme.equals(Prefs.getTheme(this)) || activeAccent != Prefs.getAccent(this)) {
+            recreate();
+            return;
+        }
+        paneA.refreshDisplay();
+        paneB.refreshDisplay();
+        updateBrowserChrome();
+        boolean granted = hasStorageAccess();
+        if (storageAccess != granted || refreshAfterTool) {
+            storageAccess = granted;
+            refreshAfterTool = false;
+            refreshPanes();
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == STORAGE_PERMISSION) {
+            storageAccess = hasStorageAccess();
+            refreshPanes();
+        }
+    }
+
+    void refreshPanes() {
         paneA.refreshData();
         paneB.refreshData();
+        updateBrowserChrome();
+    }
+
+    private void updateBrowserChrome() {
+        if (activePane != null) {
+            chrome.render(activePane, paneB.getVisibility() == View.VISIBLE, selectionPane != null, dashboard);
+            updatePasteBar();
+        }
+    }
+
+    private PaneView otherPane(PaneView pane) {
+        return pane == paneA ? paneB : paneA;
+    }
+
+    private void syncOtherPane(PaneView source) {
+        PaneView target = otherPane(source);
+        if (target.getVisibility() != View.VISIBLE) return;
+        String path = source.isShowingSearch() ? source.searchRoot() : source.cwd();
+        String destination = ArchiveFolder.syncPath(path);
+        if (FolderPath.readableDirectory(destination) == null) {
+            toast(R.string.sync_unavailable);
+        } else if (destination.equals(target.cwd())) {
+            toast(R.string.sync_already);
+        } else {
+            target.navigate(destination);
+            focusPane(source);
+            toast(getString(R.string.sync_done, target.paneLabel(), destination));
+        }
+    }
+
+    private void swapFolders() {
+        if (!paneA.canSwap() || !paneB.canSwap()) return;
+        String left = paneA.cwd();
+        String right = paneB.cwd();
+        if (left.equals(right)) {
+            toast(R.string.sync_already);
+            return;
+        }
+        PaneView source = activePane;
+        paneA.navigate(right);
+        paneB.navigate(left);
+        focusPane(source);
+    }
+
+    private void clearComparison() {
+        if (paneA.hasComparison()) {
+            paneA.showComparison(null);
+            paneB.showComparison(null);
+        }
+    }
+
+    private void compareFolders() {
+        if (paneA.hasComparison()) {
+            clearComparison();
+            return;
+        }
+        if (!paneA.canCompare() || !paneB.canCompare()) return;
+        final List<FileEntry> left = paneA.snapshotVisible();
+        final List<FileEntry> right = paneB.snapshotVisible();
+        final int revisionA = paneA.listingRevision();
+        final int revisionB = paneB.listingRevision();
+        final class Result {
+            Map<String, FolderComparison.State> states;
+        }
+        final Result result = new Result();
+        Ops.runSafe(this, getString(R.string.compare_checking), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                result.states = FolderComparison.compare(left, right, progress);
+                progress.check();
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (revisionA != paneA.listingRevision() || revisionB != paneB.listingRevision()
+                        || paneB.getVisibility() != View.VISIBLE) {
+                    toast(R.string.compare_changed);
+                } else if (result.states.isEmpty()) {
+                    toast(R.string.compare_empty);
+                } else {
+                    paneA.showComparison(result.states);
+                    paneB.showComparison(result.states);
+                }
+            }
+        }, null);
+    }
+
+    void showDashboard(boolean visible) {
+        finishSelection();
+        dashboard = visible;
+        if (visible) {
+            focusedPane().clearFocus();
+            storageDashboard.refresh(focusedPane());
+        }
+        updateBrowserChrome();
+        invalidateOptionsMenu();
+    }
+
+    void trashImage(String path) {
+        ArrayList<String> paths = new ArrayList<>();
+        paths.add(path);
+        trash.stage(paths);
+    }
+
+    void openTrash() {
+        handleBrowserCommand(R.id.drawer_trash);
+    }
+
+    private void toggleFolderFilter() {
+        PaneView pane = focusedPane();
+        if (!pane.canFilter()) {
+            toast(R.string.unsupported_location);
+            return;
+        }
+        if (!pane.closeFilter()) {
+            pane.showFilter();
+        }
+        updateBrowserChrome();
+        invalidateOptionsMenu();
+    }
+
+    private void handleBrowserCommand(int id) {
+        PaneView pane = focusedPane();
+        if (selectionPane != null) {
+            if (id == R.id.quick_copy) handleSelectionAction(selectionPane, R.id.action_copy);
+            else if (id == R.id.quick_move) handleSelectionAction(selectionPane, R.id.action_move);
+            else if (id == R.id.quick_rename) handleSelectionAction(selectionPane, R.id.action_rename);
+            else if (id == R.id.quick_compress) handleSelectionAction(selectionPane, R.id.action_compress);
+            else if (id == R.id.quick_trash) handleSelectionAction(selectionPane, R.id.action_delete);
+            else if (id == R.id.quick_more) showMoreActions(selectionPane);
+            else if (id == R.id.selection_clear) {
+                finishSelection();
+            } else if (id == R.id.selection_actions) {
+                onSelectionActions(selectionPane);
+            } else if (id == R.id.selection_more) {
+                showMoreActions(selectionPane);
+            } else if (id == R.id.action_select_all || id == R.id.action_invert_selection) {
+                handleSelectionAction(selectionPane, id);
+            }
+            return;
+        }
+        chrome.closeDrawer();
+        if (id == R.id.workspace_mode || id == R.id.drawer_dashboard) {
+            if (id == R.id.workspace_mode && dashboard && !Prefs.dualPane(this)) {
+                Prefs.setDualPane(this, true);
+                applyPaneMode();
+            }
+            showDashboard(id == R.id.drawer_dashboard || !dashboard);
+            return;
+        }
+        if (dashboard) showDashboard(false);
+        if (id == R.id.browser_back) {
+            if (!pane.closeFilter()) {
+                pane.navigateBack();
+            }
+        } else if (id == R.id.browser_forward) {
+            pane.navigateForward();
+        } else if (id == R.id.browser_switch) {
+            syncOtherPane(pane);
+        } else if (id == R.id.browser_up) {
+            if (pane.isShowingSearch()) {
+                pane.navigateBack();
+            } else if (pane.isArchive()) {
+                pane.navigate(ArchiveFolder.parent(pane.cwd()));
+            } else if (PaneTransfer.isLocal(pane.cwd())) {
+                File parent = new File(pane.cwd()).getParentFile();
+                if (parent != null) {
+                    pane.navigate(parent.getAbsolutePath());
+                }
+            }
+        } else if (id == R.id.browser_location) {
+            showFolderDialog(pane);
+        } else if (id == R.id.browser_create) {
+            showCreateDialog(pane);
+        } else if (id == R.id.drawer_internal) {
+            pane.navigate(internalStorage());
+        } else if (id == R.id.drawer_locations) {
+            pane.navigate(PaneView.LOCATION_ROOT);
+        } else if (id == R.id.drawer_access) {
+            requestStorage();
+        } else if (id == R.id.drawer_add_storage) {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), ADD_STORAGE);
+        } else if (id == R.id.drawer_trash) {
+            trash.show();
+        } else if (id == R.id.drawer_tasks) {
+            TasksDialog.show(this);
+        } else if (id == R.id.drawer_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+        } else if (id == R.id.drawer_analysis || id == R.id.drawer_duplicates) {
+            String path = pane.isShowingSearch() ? pane.searchRoot() : pane.cwd();
+            if (FolderPath.readableDirectory(path) == null) {
+                toast(R.string.scan_local_only);
+                return;
+            }
+            if (id == R.id.drawer_analysis) {
+                StorageAnalysisActivity.pickAndRun(this, path);
+            } else {
+                refreshAfterTool = true;
+                DuplicatesActivity.pickAndRun(this, path);
+            }
+        }
+        updateBrowserChrome();
+        invalidateOptionsMenu();
     }
 
     @Override
     public void onBackPressed() {
+        if (chrome.closeDrawer()) {
+            return;
+        }
+        if (dashboard) {
+            showDashboard(false);
+            return;
+        }
         PaneView pane = focusedPane();
-        if (actionMode != null) {
-            actionMode.finish();
+        if (selectionPane != null) {
+            finishSelection();
             return;
         }
         if (pane.closeFilter()) {
+            updateBrowserChrome();
             invalidateOptionsMenu();
             return;
         }
@@ -191,115 +500,152 @@ public class MainActivity extends Activity implements PaneView.Listener {
     @Override
     public void onEntryActivated(PaneView pane, FileEntry e) {
         focusPane(pane);
-        if (e.path.startsWith("app:")) {
-            if ("app:analysis".equals(e.path)) {
-                StorageAnalysisActivity.pickAndRun(this, pane.cwd().startsWith("/") ? pane.cwd() : "/storage/emulated/0");
-            } else if ("app:duplicates".equals(e.path)) {
-                DuplicatesActivity.pickAndRun(this, pane.cwd().startsWith("/") ? pane.cwd() : "/storage/emulated/0");
-            }
-            return;
-        }
-        if (e.isDir) {
-            return; // handled by the pane itself
-        }
-        openFile(pane, e);
-    }
-
-    private void openFile(PaneView pane, FileEntry e) {
-        String path = e.path;
-        String ext = e.ext();
-        if (path.startsWith("saf://")) {
-            toast(R.string.saf_open_hint);
-            return;
-        }
-        if ("apk".equals(ext)) {
-            startActivity(new Intent(this, ApkInfoActivity.class).putExtra("path", path));
-            return;
-        }
-        if ("zip".equals(ext) || "tar".equals(ext) || "gz".equals(ext) || "7z".equals(ext)
-                || "tgz".equals(ext) || "jar".equals(ext)) {
-            startActivity(new Intent(this, ArchiveActivity.class).putExtra("path", path));
-            return;
-        }
-        if (looksTextual(e)) {
-            startActivity(new Intent(this, TextEditorActivity.class).putExtra("path", path)
-                    .putExtra("readonly", !new File(path).canWrite()));
-            return;
-        }
-        if (isBinaryInspectable(e)) {
-            startActivity(new Intent(this, HexEditorActivity.class).putExtra("path", path));
-            return;
-        }
-        // Hand off to the system with Open With chooser.
-        openExternally(path, true);
-    }
-
-    private boolean looksTextual(FileEntry e) {
-        switch (e.ext()) {
-            case "txt": case "md": case "log": case "json": case "xml": case "html": case "css":
-            case "js": case "ts": case "java": case "kt": case "gradle": case "properties": case "ini":
-            case "conf": case "sh": case "py": case "c": case "h": case "cpp": case "rs": case "go":
-            case "toml": case "yaml": case "yml": case "csv": case "sql": case "gitignore":
-            case "dockerfile": case "": // extensionless files: sniff via editor (it refuses binary)
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private boolean isBinaryInspectable(FileEntry e) {
-        switch (e.ext()) {
-            case "so": case "bin": case "dat": case "o": case "dex": case "class":
-            case "png": case "jpg": case "jpeg": case "gif": case "webp": case "pdf": case "mp3":
-            case "mp4": case "sqlite": case "db":
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private void openExternally(String path, boolean chooser) {
-        try {
-            File f = new File(path);
-            Uri uri;
-            if (Build.VERSION.SDK_INT >= 24) {
-                uri = FileProviderCompat.uriFor(this, f);
-            } else {
-                uri = Uri.fromFile(f);
-            }
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            String mime = Util.mimeFor(f.getName());
-            i.setDataAndType(uri, mime != null ? mime : "application/octet-stream");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(chooser ? Intent.createChooser(i, getString(R.string.open_with)) : i);
-        } catch (Exception ex) {
-            Toast.makeText(this, getString(R.string.no_app_for_file), Toast.LENGTH_SHORT).show();
+        if (ArchiveFolder.isLocation(e.path)) {
+            if (e.isDir) showArchiveItem(e);
+            else if (GalleryDialog.imageName(e.name)) GalleryDialog.open(this, pane, e.path);
+            else openArchiveTools(e.path, true);
+        } else if (!e.isDir) {
+            refreshAfterTool = true;
+            openFile(pane, e);
         }
     }
 
     @Override
+    public ArchiveEntry[] readArchive(String path) {
+        try {
+            File file = new File(path);
+            if ("7Z".equals(FileFormat.inspect(file, null).label)) {
+                return NativeEngine.listArchive(path, Ops.passwordProvider(this));
+            }
+            return SafeArchive.list(file, SafeArchive.QUIET).rows();
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    private void showArchiveItem(final FileEntry entry) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.properties)
+                .setMessage(PropertiesDialog.archiveDetails(this, entry))
+                .setPositiveButton(R.string.archive_tools, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        openArchiveTools(entry.path);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void openArchiveTools(String location) {
+        openArchiveTools(location, false);
+    }
+
+    private void openArchiveTools(String location, boolean preview) {
+        Intent intent = new Intent(this, ArchiveActivity.class);
+        intent.putExtra("path", ArchiveFolder.filePath(location));
+        intent.putExtra("entry", ArchiveFolder.inside(location));
+        intent.putExtra("preview", preview);
+        refreshAfterTool = true;
+        startActivity(intent);
+    }
+
+    private void openFile(PaneView pane, FileEntry e) {
+        FileOpen.start(this, pane, e.path, false);
+    }
+
+    @Override
     public void onSelectionChanged(PaneView pane, int count) {
-        if (count == 0 && selectionPane != pane) {
-            return;
-        }
-        if (actionMode != null && selectionPane != pane) {
-            actionMode.finish();
-        }
-        if (pane != activePane) {
-            focusPane(pane);
-        }
-        if (actionMode != null) {
-            if (count == 0) {
-                actionMode.finish();
-            } else {
-                actionMode.setTitle(String.valueOf(count));
-                actionMode.invalidate();
+        if (count == 0) {
+            if (selectionPane == pane) {
+                selectionPane = null;
+                updateBrowserChrome();
             }
             return;
         }
-        if (count > 0) {
-            startSelection(pane);
+        if (selectionPane != pane) {
+            finishSelection();
+            selectionPane = pane;
         }
+        if (pane != activePane) {
+            focusPane(pane);
+        } else {
+            if (count > 1) {
+                findViewById(R.id.quick_copy).setContentDescription(hasOppositeFolder(pane)
+                        ? transferLabel(pane, false) : getString(R.string.copy_to_clipboard));
+                findViewById(R.id.quick_move).setContentDescription(hasOppositeFolder(pane)
+                        ? transferLabel(pane, true) : getString(R.string.cut_clipboard_short));
+            }
+            updateBrowserChrome();
+        }
+    }
+
+    @Override
+    public void onSelectionActions(final PaneView pane) {
+        if (pane != selectionPane || isFinishing()) {
+            return;
+        }
+        pane.clearFocus();
+        boolean direct = hasOppositeFolder(pane);
+        String copy = direct ? transferLabel(pane, false) : getString(R.string.copy_to_clipboard);
+        String move = direct ? transferLabel(pane, true) : getString(R.string.cut_clipboard_short);
+        String link = direct ? directionLabel(pane, R.string.create_link) : null;
+        SelectionActions.show(this, pane, copy, move, link, new SelectionActions.Listener() {
+            @Override
+            public void onAction(int id) {
+                if (selectionPane == pane) {
+                    handleSelectionAction(pane, id);
+                }
+            }
+        });
+    }
+
+    private void showMoreActions(final PaneView pane) {
+        boolean quick = pane.selectedPaths().size() > 1;
+        PopupMenu popup = new PopupMenu(this, findViewById(quick ? R.id.quick_more : R.id.selection_more));
+        popup.inflate(R.menu.menu_selection);
+        if (quick) {
+            popup.getMenu().add(0, R.id.selection_actions, 0, R.string.file_actions);
+            popup.getMenu().add(0, R.id.action_select_all, 1, R.string.select_visible);
+            popup.getMenu().add(0, R.id.action_invert_selection, 2, R.string.invert_selection);
+            popup.getMenu().add(0, R.id.selection_clear, 3, R.string.clear_selection);
+        }
+        boolean direct = hasOppositeFolder(pane);
+        String type = pane.selectedType();
+        popup.getMenu().findItem(R.id.action_select_type).setVisible(!type.isEmpty())
+                .setTitle(getString(R.string.select_same_type, type));
+        popup.getMenu().findItem(R.id.action_open_as).setVisible(
+                pane.selectedPaths().size() == 1 && pane.hasOnlyFilesSelected());
+        boolean encrypt = pane.hasOnlyFilesSelected() && pane.canCompare();
+        boolean decrypt = encrypt;
+        for (String path : pane.selectedPaths()) {
+            encrypt &= !FileCipher.encrypted(path) && !FileSafety.sidecar(path);
+            decrypt &= FileCipher.encrypted(path);
+        }
+        popup.getMenu().findItem(R.id.action_encrypt).setVisible(encrypt);
+        popup.getMenu().findItem(R.id.action_decrypt).setVisible(decrypt);
+        popup.getMenu().findItem(R.id.action_queue_copy).setVisible(direct
+                && pane.canCompare() && pane.hasOnlyFilesSelected());
+        popup.getMenu().findItem(R.id.action_diff).setVisible(pane.hasOnlyFilesSelected()
+                && pane.canCompare() && (pane.selectedPaths().size() == 2
+                || (pane.selectedPaths().size() == 1 && hasOppositeFolder(pane))));
+        popup.getMenu().findItem(R.id.action_hash).setVisible(pane.hasOnlyFilesSelected());
+        popup.getMenu().findItem(R.id.action_regex_rename).setVisible(pane.selectedPaths().size() > 1
+                && pane.hasOnlyFilesSelected() && pane.canCompare());
+        popup.getMenu().findItem(R.id.action_copy_clipboard).setVisible(direct);
+        popup.getMenu().findItem(R.id.action_cut_clipboard).setVisible(direct);
+        popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                if (selectionPane == pane) {
+                    int id = item.getItemId();
+                    if (id == R.id.selection_actions || id == R.id.selection_clear) handleBrowserCommand(id);
+                    else handleSelectionAction(pane, id);
+                }
+                return true;
+            }
+        });
+        popup.show();
     }
 
     @Override
@@ -307,48 +653,17 @@ public class MainActivity extends Activity implements PaneView.Listener {
         focusPane(pane);
     }
 
-    private void startSelection(final PaneView pane) {
-        selectionPane = pane;
-        actionMode = startActionMode(new ActionMode.Callback() {
-            @Override
-            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-                getMenuInflater().inflate(R.menu.menu_selection, menu);
-                return true;
-            }
-
-            @Override
-            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-                boolean local = allLocalPaths(pane.selectedPaths());
-                menu.findItem(R.id.action_copy_paths).setVisible(local);
-                menu.findItem(R.id.action_invert_selection).setVisible(local);
-                menu.findItem(R.id.action_select_all).setVisible(local);
-                return true;
-            }
-
-            @Override
-            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-                handleSelectionAction(pane, item.getItemId());
-                return true;
-            }
-
-            @Override
-            public void onDestroyActionMode(ActionMode mode) {
-                actionMode = null;
-                selectionPane = null;
-                pane.clearSelection();
-            }
-        }, ActionMode.TYPE_PRIMARY);
-        if (actionMode != null) {
-            actionMode.setTitle(String.valueOf(pane.selectedPaths().size()));
-        } else {
-            selectionPane = null;
-            pane.clearSelection();
+    @Override
+    public void onListingChanged(PaneView pane) {
+        clearComparison();
+        if (pane == activePane) {
+            updateBrowserChrome();
         }
     }
 
     private static boolean allLocalPaths(java.util.Collection<String> paths) {
         for (String path : paths) {
-            if (!path.startsWith("/")) {
+            if (!PaneTransfer.isLocal(path)) {
                 return false;
             }
         }
@@ -370,36 +685,179 @@ public class MainActivity extends Activity implements PaneView.Listener {
         if (Build.VERSION.SDK_INT < 33) {
             toast(R.string.paths_copied);
         }
-        clearActionMode();
+        finishSelection();
+    }
+
+    private boolean hasOppositeFolder(PaneView pane) {
+        return paneB.getVisibility() == View.VISIBLE && PaneTransfer.isLocal(otherPane(pane).cwd());
+    }
+
+    private String transferLabel(PaneView source, boolean move) {
+        return directionLabel(source, move ? R.string.move : R.string.copy);
+    }
+
+    private String directionLabel(PaneView source, int command) {
+        return getString(R.string.transfer_direction, getString(command),
+                PaneTransfer.direction(source == paneA));
+    }
+
+    private void confirmTransfer(PaneView source, final ArrayList<String> paths, final boolean move) {
+        final String destination = otherPane(source).cwd();
+        final String label = transferLabel(source, move);
+        new AlertDialog.Builder(this)
+                .setTitle(label)
+                .setMessage(getString(R.string.transfer_confirmation, paths.size(), destination))
+                .setPositiveButton(move ? R.string.move : R.string.copy,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                finishSelection();
+                                doCopyMove(paths, destination, move, false, label);
+                            }
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmLink(PaneView source, final String path) {
+        final String destination = otherPane(source).cwd();
+        final String title = directionLabel(source, R.string.create_link);
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(getString(R.string.link_confirmation, path, destination))
+                .setPositiveButton(R.string.create_link, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        Ops.run(MainActivity.this, title, new Ops.Job() {
+                            @Override
+                            public void run(long token) throws Exception {
+                                FileSafety.checked(new File(path));
+                                FileSafety.checked(new File(destination));
+                                if (FileSafety.sidecar(path)) throw new java.io.IOException("Backup links are not allowed.");
+                                switch (PaneTransfer.createLink(path, destination)) {
+                                    case CONFLICT:
+                                        throw new java.io.IOException(getString(R.string.link_exists));
+                                    case UNAVAILABLE:
+                                        throw new java.io.IOException(getString(R.string.link_unsupported));
+                                    case CREATED:
+                                        break;
+                                }
+                            }
+                        }, new Runnable() {
+                            @Override
+                            public void run() {
+                                finishSelection();
+                                refreshPanes();
+                                toast(R.string.link_created);
+                            }
+                        });
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void handleSelectionAction(PaneView pane, int id) {
         final ArrayList<String> sel = new ArrayList<>(pane.selectedPaths());
-        if (id == R.id.action_copy) {
+        if (sel.isEmpty()) {
+            return;
+        }
+        if (id == R.id.action_extract) {
+            if (sel.size() != 1 || !pane.hasOnlyFilesSelected() || !ZipExtract.offered(sel.get(0))) return;
+            File source = new File(sel.get(0));
+            PaneView other = otherPane(pane);
+            boolean opposite = hasOppositeFolder(pane) && other.canCompare();
+            File destination = opposite ? new File(other.cwd()) : null;
+            finishSelection();
+            ExtractDialog.open(this, source, destination, other.paneLabel());
+            return;
+        }
+        if (id == R.id.action_queue_copy) {
+            final String destination = otherPane(pane).cwd();
+            finishSelection();
+            Ops.runSafe(this, getString(R.string.queue_copy), new Ops.SafeJob() {
+                @Override public void run(SafeArchive.Progress progress) throws Exception {
+                    progress.check();
+                    CopyQueue.INSTANCE.add(sel, destination);
+                }
+            }, new Runnable() {
+                @Override public void run() {
+                    toast(getString(R.string.queue_added, sel.size()));
+                    TasksDialog.show(MainActivity.this);
+                }
+            }, null);
+            return;
+        }
+        if (id == R.id.action_encrypt || id == R.id.action_decrypt) {
+            finishSelection();
+            CipherDialog.show(this, sel, id == R.id.action_decrypt);
+            return;
+        }
+        if (id == R.id.action_diff) {
+            File left = new File(sel.get(0));
+            File right = sel.size() == 2 ? new File(sel.get(1))
+                    : new File(otherPane(pane).cwd(), left.getName());
+            if (!right.isFile() || left.equals(right)) {
+                toast(R.string.diff_missing);
+                return;
+            }
+            finishSelection();
+            if (sel.size() == 1 && pane == paneB) DiffDialog.open(this, right, left);
+            else DiffDialog.open(this, left, right);
+            return;
+        }
+        if (id == R.id.action_select_pattern || id == R.id.action_regex_rename) {
+            PatternDialog.show(this, pane, id == R.id.action_regex_rename);
+            return;
+        }
+        if (id == R.id.action_select_type) {
+            pane.selectSameType();
+            return;
+        }
+        if (id == R.id.action_open_as && sel.size() == 1 && pane.hasOnlyFilesSelected()) {
+            refreshAfterTool = true;
+            finishSelection();
+            FileOpen.start(this, pane, sel.get(0), true);
+            return;
+        }
+        if (id == R.id.action_copy || id == R.id.action_move
+                || id == R.id.action_copy_clipboard || id == R.id.action_cut_clipboard) {
+            boolean move = id == R.id.action_move || id == R.id.action_cut_clipboard;
+            if ((id == R.id.action_copy || id == R.id.action_move) && hasOppositeFolder(pane)) {
+                confirmTransfer(pane, sel, move);
+                return;
+            }
             clipboardPaths = sel;
-            clipboardMove = false;
-            clearActionMode();
+            clipboardMove = move;
+            finishSelection();
             updatePasteBar();
-            toast(R.string.copied_to_clipboard);
-        } else if (id == R.id.action_move) {
-            clipboardPaths = sel;
-            clipboardMove = true;
-            clearActionMode();
-            updatePasteBar();
-            toast(R.string.cut_to_clipboard);
+            toast(move ? R.string.cut_to_clipboard : R.string.copied_to_clipboard);
+        } else if (id == R.id.action_link) {
+            if (sel.size() == 1 && hasOppositeFolder(pane)) {
+                confirmLink(pane, sel.get(0));
+            }
+        } else if (id == R.id.action_open_with) {
+            if (sel.size() == 1 && pane.hasOnlyFilesSelected()) {
+                refreshAfterTool = true;
+                FileOpen.start(this, pane, sel.get(0), true);
+                finishSelection();
+            }
         } else if (id == R.id.action_delete) {
+            finishSelection();
+            trash.stage(sel);
+        } else if (id == R.id.action_delete_permanent) {
             confirmDelete(sel);
         } else if (id == R.id.action_rename) {
             if (sel.size() == 1) {
                 renameDialog(sel.get(0));
-            } else {
+            } else if (PaneTransfer.isLocal(pane.cwd())) {
                 BatchRenameDialog.show(this, pane.cwd(), sel, new Runnable() {
                     @Override
                     public void run() {
                         pane.refreshData();
                     }
                 });
-                clearActionMode();
+                finishSelection();
             }
         } else if (id == R.id.action_compress) {
             CreateArchiveDialog.show(this, sel, new Runnable() {
@@ -408,16 +866,16 @@ public class MainActivity extends Activity implements PaneView.Listener {
                     pane.refreshData();
                 }
             });
-            clearActionMode();
-        } else if (id == R.id.action_hash) {
+            finishSelection();
+        } else if (id == R.id.action_hash && pane.hasOnlyFilesSelected()) {
             HashDialog.show(this, sel);
-            clearActionMode();
+            finishSelection();
         } else if (id == R.id.action_properties) {
             PropertiesDialog.show(this, sel);
-            clearActionMode();
+            finishSelection();
         } else if (id == R.id.action_share) {
             share(sel);
-            clearActionMode();
+            finishSelection();
         } else if (id == R.id.action_select_all) {
             pane.selectVisible(false);
         } else if (id == R.id.action_invert_selection) {
@@ -425,38 +883,39 @@ public class MainActivity extends Activity implements PaneView.Listener {
         } else if (id == R.id.action_copy_paths) {
             copyPaths(sel);
         } else if (id == R.id.action_bookmark) {
-            if (sel.size() == 1) {
+            if (sel.size() == 1 && Locations.isBookmarked(this, sel.get(0))) {
                 Locations.toggleBookmark(this, sel.get(0));
                 toast(R.string.bookmark_toggled);
+            } else if (Locations.addBookmarks(this, sel)) {
+                toast(R.string.bookmarks_added);
+            } else {
+                Toast.makeText(this, getString(R.string.bookmark_limit, Locations.MAX), Toast.LENGTH_LONG).show();
+                return;
             }
-            clearActionMode();
-        } else {
-            clearActionMode();
+            finishSelection();
         }
     }
 
-    private void clearActionMode() {
-        if (actionMode != null) {
-            actionMode.finish();
+    void finishSelection() {
+        if (selectionPane != null) {
+            selectionPane.clearSelection();
         }
     }
 
     private void confirmDelete(final ArrayList<String> sel) {
-        if (Prefs.confirmDelete(this)) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.delete_title)
-                    .setMessage(getResources().getQuantityString(R.plurals.delete_confirm, sel.size(), sel.size()))
-                    .setPositiveButton(R.string.delete, new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            deleteNow(sel);
-                        }
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-        } else {
-            deleteNow(sel);
-        }
+        boolean backup = sel.size() == 1 && FileSafety.sidecar(sel.get(0));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_title)
+                .setMessage(backup ? getString(R.string.safe_delete_backup, new File(sel.get(0)).getName())
+                        : getResources().getQuantityString(R.plurals.delete_confirm, sel.size(), sel.size()))
+                .setPositiveButton(R.string.delete, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        deleteNow(sel);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void deleteNow(final ArrayList<String> sel) {
@@ -466,10 +925,17 @@ public class MainActivity extends Activity implements PaneView.Listener {
                 return;
             }
         }
-        clearActionMode();
+        finishSelection();
         Ops.run(this, getString(R.string.deleting), new Ops.Job() {
             @Override
             public void run(long token) throws Exception {
+                if (sel.size() == 1 && FileSafety.sidecar(sel.get(0))) {
+                    File backup = FileSafety.checked(new File(sel.get(0)));
+                    if (!backup.isFile()) throw new java.io.IOException("Not a backup file.");
+                    java.nio.file.Files.delete(backup.toPath());
+                    return;
+                }
+                FileSafety.trees(sel);
                 int r = NativeEngine.deleteFiles(sel.toArray(new String[0]), token,
                         progressForCurrentPane());
                 if (r == -2) {
@@ -502,7 +968,7 @@ public class MainActivity extends Activity implements PaneView.Listener {
     }
 
     private void renameDialog(final String path) {
-        clearActionMode();
+        finishSelection();
         final EditText input = new EditText(this);
         input.setText(new File(path).getName());
         input.setSelection(input.getText().length());
@@ -525,6 +991,9 @@ public class MainActivity extends Activity implements PaneView.Listener {
                         Ops.run(MainActivity.this, getString(R.string.rename), new Ops.Job() {
                             @Override
                             public void run(long token) throws Exception {
+                                FileSafety.tree(new File(path), 0);
+                                FileSafety.forWrite(new File(dst));
+                                if (FileSafety.sidecar(dst)) throw new java.io.IOException("Reserved backup extension.");
                                 if (!NativeEngine.rename(path, dst, false, token)) {
                                     throw new Exception("rename failed");
                                 }
@@ -542,13 +1011,15 @@ public class MainActivity extends Activity implements PaneView.Listener {
                 .show();
     }
 
-    private void share(ArrayList<String> sel) {
+    void share(ArrayList<String> sel) {
         ArrayList<Uri> uris = new ArrayList<>();
         for (String p : sel) {
             File f = new File(p);
-            if (f.exists()) {
-                uris.add(FileProviderCompat.uriFor(this, f));
+            if (!f.isFile()) {
+                toast(R.string.transfer_unavailable);
+                return;
             }
+            uris.add(FileProviderCompat.uriFor(this, f));
         }
         if (uris.isEmpty()) {
             return;
@@ -570,11 +1041,11 @@ public class MainActivity extends Activity implements PaneView.Listener {
     // ---------------- paste / clipboard ----------------
 
     private void updatePasteBar() {
-        boolean active = clipboardPaths != null && !clipboardPaths.isEmpty();
+        boolean active = !dashboard && selectionPane == null && clipboardPaths != null && !clipboardPaths.isEmpty();
         pasteBar.setVisibility(active ? View.VISIBLE : View.GONE);
         if (active) {
             String location = activePane.cwd();
-            if (!location.startsWith("/")) {
+            if (!PaneTransfer.isLocal(location)) {
                 pasteBar.setText(getString(R.string.paste_choose_target, clipboardPaths.size()));
                 return;
             }
@@ -590,38 +1061,50 @@ public class MainActivity extends Activity implements PaneView.Listener {
         }
     }
 
-    private void pasteTo(final PaneView target) {
+    private void pasteTo(PaneView target) {
         if (clipboardPaths == null || clipboardPaths.isEmpty()) {
             return;
         }
-        String dest;
-        if (target.cwd().startsWith("/") && new File(target.cwd()).isDirectory()) {
-            dest = target.cwd();
+        final ArrayList<String> paths = new ArrayList<>(clipboardPaths);
+        final boolean move = clipboardMove;
+        final String title = getString(move ? R.string.moving : R.string.copying);
+        if (PaneTransfer.isLocal(target.cwd())) {
+            doCopyMove(paths, target.cwd(), move, true, title);
         } else {
             promptDestination(new DestinationCallback() {
                 @Override
                 public void onDestination(String dir) {
-                    doCopyMove(dir);
+                    doCopyMove(paths, dir, move, true, title);
                 }
             });
-            return;
         }
-        doCopyMove(dest);
     }
 
-    private void doCopyMove(final String dest) {
-        final ArrayList<String> srcs = clipboardPaths;
-        for (String path : srcs) {
-            if (!path.startsWith("/")) {
-                toast(R.string.unsupported_location);
-                return;
-            }
-        }
-        final boolean move = clipboardMove;
+    private void doCopyMove(final ArrayList<String> srcs, final String dest, final boolean move,
+            final boolean fromClipboard, String title) {
         final boolean verify = Prefs.verifyCopies(this);
-        Ops.run(this, getString(move ? R.string.moving : R.string.copying), new Ops.Job() {
+        Ops.run(this, title, new Ops.Job() {
             @Override
             public void run(long token) throws Exception {
+                switch (PaneTransfer.validate(srcs, dest)) {
+                    case SAME_FOLDER:
+                        throw new java.io.IOException(getString(R.string.transfer_same_folder));
+                    case INSIDE_SOURCE:
+                        throw new java.io.IOException(getString(R.string.transfer_inside_source));
+                    case UNSUPPORTED:
+                        throw new java.io.IOException(getString(R.string.local_transfer_only));
+                    case UNAVAILABLE:
+                        throw new java.io.IOException(getString(R.string.transfer_unavailable));
+                    case READY:
+                        break;
+                }
+                FileSafety.trees(srcs);
+                FileSafety.checked(new File(dest));
+                for (String src : srcs) {
+                    File target = new File(dest, new File(src).getName());
+                    FileSafety.forWrite(target);
+                    if (target.exists()) FileSafety.tree(target, 0);
+                }
                 int result = NativeEngine.copyFiles(srcs.toArray(new String[0]), dest, move,
                         verify, token, Ops.dialogProgress(null, null, null),
                         Ops.conflictResolver(MainActivity.this, false));
@@ -638,18 +1121,16 @@ public class MainActivity extends Activity implements PaneView.Listener {
         }, new Runnable() {
             @Override
             public void run() {
-                clipboardPaths = null;
-                updatePasteBar();
-                paneA.refreshData();
-                paneB.refreshData();
+                if (fromClipboard) {
+                    clipboardPaths = null;
+                }
+                refreshPanes();
                 toast(R.string.done);
             }
         }, new Runnable() {
             @Override
             public void run() {
-                paneA.refreshData();
-                paneB.refreshData();
-                updatePasteBar();
+                refreshPanes();
             }
         });
     }
@@ -686,11 +1167,26 @@ public class MainActivity extends Activity implements PaneView.Listener {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
+        menu.setGroupVisible(0, !dashboard);
+        if (dashboard) return true;
         PaneView pane = focusedPane();
-        menu.findItem(R.id.menu_up).setEnabled(pane.cwd().startsWith("/") && !"/".equals(pane.cwd()));
-        menu.findItem(R.id.menu_forward).setEnabled(pane.canGoForward());
+        menu.findItem(R.id.menu_export).setEnabled(pane.canCompare() || pane.isArchive());
+        menu.findItem(R.id.menu_pin).setVisible(pane.canCompare());
+        menu.findItem(R.id.menu_bookmark).setVisible(pane.canCompare())
+                .setTitle(Locations.isBookmarked(this, pane.cwd())
+                        ? R.string.remove_bookmark : R.string.workspace_bookmark);
+        menu.findItem(R.id.menu_select_pattern).setEnabled(pane.canCompare() || pane.isShowingSearch());
+        menu.findItem(R.id.menu_create).setEnabled(pane.canFilter() && !pane.isArchive());
+        menu.findItem(R.id.menu_archive).setVisible(pane.isArchive());
+        menu.findItem(R.id.menu_search).setEnabled(PaneTransfer.isLocal(pane.cwd()) || pane.isShowingSearch());
         menu.findItem(R.id.menu_filter).setEnabled(pane.canFilter())
                 .setTitle(pane.isFilterOpen() ? R.string.close_folder_filter : R.string.folder_filter);
+        boolean dual = paneB.getVisibility() == View.VISIBLE;
+        menu.findItem(R.id.menu_switch_pane).setVisible(dual);
+        menu.findItem(R.id.menu_sync).setVisible(dual).setEnabled(pane.canSwap());
+        menu.findItem(R.id.menu_swap).setVisible(dual).setEnabled(paneA.canSwap() && paneB.canSwap());
+        menu.findItem(R.id.menu_compare).setVisible(dual).setEnabled(paneA.canCompare() && paneB.canCompare())
+                .setTitle(paneA.hasComparison() ? R.string.compare_clear : R.string.compare_folders);
         menu.findItem(R.id.menu_dual).setChecked(Prefs.dualPane(this));
         menu.findItem(R.id.menu_grid).setChecked(Prefs.gridMode(this));
         menu.findItem(R.id.menu_hidden).setChecked(Prefs.showHidden(this));
@@ -700,22 +1196,62 @@ public class MainActivity extends Activity implements PaneView.Listener {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.menu_sort) {
+        finishSelection();
+        if (id == android.R.id.home) {
+            focusedPane().clearFocus();
+            chrome.openDrawer(focusedPane(), hasStorageAccess());
+            return true;
+        } else if (id == R.id.menu_archive && focusedPane().isArchive()) {
+            openArchiveTools(focusedPane().cwd());
+            return true;
+        } else if (id == R.id.menu_sort) {
             showSortDialog();
             return true;
         } else if (id == R.id.menu_go_to_folder) {
             showFolderDialog(focusedPane());
             return true;
-        } else if (id == R.id.menu_filter) {
+        } else if (id == R.id.menu_bookmark) {
             PaneView pane = focusedPane();
-            if (!pane.closeFilter()) {
-                pane.showFilter();
+            if (!pane.canCompare()) return true;
+            if (Locations.isBookmarked(this, pane.cwd())) {
+                Locations.toggleBookmark(this, pane.cwd());
+                toast(R.string.bookmark_toggled);
+            } else if (Locations.addBookmarks(this, java.util.Collections.singletonList(pane.cwd()))) {
+                toast(R.string.bookmarks_added);
+            } else {
+                Toast.makeText(this, getString(R.string.bookmark_limit, Locations.MAX), Toast.LENGTH_LONG).show();
             }
             invalidateOptionsMenu();
             return true;
-        } else if (id == R.id.menu_forward) {
-            return focusedPane().navigateForward();
+        } else if (id == R.id.menu_themes) {
+            SettingsActivity.pickTheme(this);
+            return true;
+        } else if (id == R.id.menu_sync) {
+            syncOtherPane(focusedPane());
+            return true;
+        } else if (id == R.id.menu_switch_pane) {
+            focusPane(otherPane(focusedPane()));
+            return true;
+        } else if (id == R.id.menu_filter) {
+            toggleFolderFilter();
+            return true;
+        } else if (id == R.id.menu_export) {
+            exportListing(focusedPane());
+            return true;
+        } else if (id == R.id.menu_pin) {
+            pinFolder(focusedPane());
+            return true;
+        } else if (id == R.id.menu_select_pattern) {
+            PatternDialog.show(this, focusedPane(), false);
+            return true;
+        } else if (id == R.id.menu_swap) {
+            swapFolders();
+            return true;
+        } else if (id == R.id.menu_compare) {
+            compareFolders();
+            return true;
         } else if (id == R.id.menu_dual) {
+            clearComparison();
             Prefs.setDualPane(this, !Prefs.dualPane(this));
             applyPaneMode();
             invalidateOptionsMenu();
@@ -728,34 +1264,17 @@ public class MainActivity extends Activity implements PaneView.Listener {
             return true;
         } else if (id == R.id.menu_hidden) {
             Prefs.setShowHidden(this, !Prefs.showHidden(this));
-            paneA.refreshData();
-            paneB.refreshData();
+            refreshPanes();
             return true;
         } else if (id == R.id.menu_search) {
             showSearchDialog(focusedPane());
             return true;
-        } else if (id == R.id.menu_settings) {
-            startActivity(new Intent(this, SettingsActivity.class));
-            return true;
         } else if (id == R.id.menu_refresh) {
-            paneA.refreshData();
-            paneB.refreshData();
+            paneA.reload();
+            paneB.reload();
             return true;
-        } else if (id == R.id.menu_up) {
-            PaneView pane = focusedPane();
-            if (pane.cwd().startsWith("/") && !"/".equals(pane.cwd())) {
-                File f = new File(pane.cwd());
-                File parent = f.getParentFile();
-                if (parent != null) {
-                    pane.navigate(parent.getAbsolutePath());
-                }
-            }
-            return true;
-        } else if (id == R.id.menu_new_folder) {
-            newFolderDialog(focusedPane());
-            return true;
-        } else if (id == R.id.menu_add_storage) {
-            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 20);
+        } else if (id == R.id.menu_create) {
+            showCreateDialog(focusedPane());
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -764,10 +1283,14 @@ public class MainActivity extends Activity implements PaneView.Listener {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 20 && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            SafAccess.registerTree(this, data.getData());
-            paneA.navigate(PaneView.LOCATION_ROOT);
-            toast(R.string.storage_added);
+        if (requestCode == ADD_STORAGE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            try {
+                SafAccess.registerTree(this, data.getData());
+                focusedPane().navigate("saf://" + SafAccess.tokenFor(data.getData()));
+                toast(R.string.storage_added);
+            } catch (SecurityException error) {
+                toast(R.string.unsupported_location);
+            }
         }
     }
 
@@ -796,6 +1319,9 @@ public class MainActivity extends Activity implements PaneView.Listener {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_go_to_folder, null);
         final EditText path = view.findViewById(R.id.folder_path);
         String initial = pane.isShowingSearch() ? pane.searchRoot() : pane.cwd();
+        if (pane.isArchive()) {
+            initial = new File(ArchiveFolder.filePath(pane.cwd())).getParent();
+        }
         if (!initial.startsWith("/")) {
             initial = Environment.getExternalStorageDirectory().getAbsolutePath();
         }
@@ -837,74 +1363,202 @@ public class MainActivity extends Activity implements PaneView.Listener {
         });
     }
 
-    private void newFolderDialog(final PaneView pane) {
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.new_folder)
-                .setView(input)
-                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        final String name = input.getText().toString().trim();
-                        if (name.isEmpty()) {
-                            return;
-                        }
-                        if (pane.cwd().startsWith("saf://")) {
-                            try {
-                                SafAccess.createDirectory(MainActivity.this, pane.cwd(), name);
-                                pane.refreshData();
-                            } catch (Exception e) {
-                                toast(e.getMessage());
-                            }
-                            return;
-                        }
-                        final String dir = pane.cwd() + "/" + name;
-                        Ops.run(MainActivity.this, getString(R.string.new_folder), new Ops.Job() {
+    private void showCreateDialog(final PaneView pane) {
+        final String directory = pane.cwd();
+        if (!pane.canFilter() || pane.isArchive()) {
+            toast(R.string.unsupported_location);
+            return;
+        }
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_create_item, null);
+        final android.widget.RadioGroup type = content.findViewById(R.id.create_type);
+        final EditText nameField = content.findViewById(R.id.create_name);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.create)
+                .setView(content)
+                .setPositiveButton(R.string.create, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        final View create = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        create.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final String name = nameField.getText().toString().trim();
+                if (!FolderPath.validName(name)) {
+                    nameField.setError(getString(R.string.invalid_item_name));
+                    nameField.requestFocus();
+                    return;
+                }
+                final boolean folder = type.getCheckedRadioButtonId() == R.id.create_folder;
+                dialog.dismiss();
+                Ops.run(MainActivity.this, getString(folder ? R.string.new_folder : R.string.new_file),
+                        new Ops.Job() {
                             @Override
                             public void run(long token) throws Exception {
-                                if (!NativeEngine.mkdirs(dir, token)) {
-                                    throw new Exception("mkdirs failed");
+                                if (directory.startsWith("saf://")) {
+                                    if (folder) {
+                                        SafAccess.createDirectory(MainActivity.this, directory, name);
+                                    } else {
+                                        String mime = Util.mimeFor(name);
+                                        SafAccess.createFile(MainActivity.this, directory, name,
+                                                mime == null ? "application/octet-stream" : mime);
+                                    }
+                                } else if (!FolderPath.createChild(directory, name, folder)) {
+                                    throw new java.io.IOException(getString(new File(directory, name).exists()
+                                            ? R.string.file_exists : R.string.transfer_unavailable));
                                 }
                             }
                         }, new Runnable() {
                             @Override
                             public void run() {
-                                pane.refreshData();
+                                refreshPanes();
                             }
                         });
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+            }
+        });
+        nameField.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView view, int action, android.view.KeyEvent event) {
+                if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    return false;
+                }
+                create.performClick();
+                return true;
+            }
+        });
     }
 
-    // ---------------- search ----------------
-
-    private void showSearchDialog(final PaneView pane) {
-        final View v = LayoutInflater.from(this).inflate(R.layout.dialog_search, null);
-        final EditText query = v.findViewById(R.id.search_query);
-        final android.widget.Spinner mode = v.findViewById(R.id.search_mode);
-        final android.widget.CheckBox hidden = v.findViewById(R.id.search_hidden);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.search)
-                .setView(v)
-                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        String q = query.getText().toString().trim();
-                        if (q.isEmpty()) {
-                            return;
-                        }
-                        String root = pane.isShowingSearch() ? pane.searchRoot() : pane.cwd();
-                        if (!root.startsWith("/")) {
-                            root = Environment.getExternalStorageDirectory().getAbsolutePath();
-                        }
-                        runSearch(pane, root, q, mode.getSelectedItemPosition(), hidden.isChecked());
-                    }
-                })
+    private void exportListing(final PaneView pane) {
+        final String location = pane.cwd();
+        View layout = getLayoutInflater().inflate(R.layout.dialog_export, null);
+        final EditText name = layout.findViewById(R.id.export_name);
+        final android.widget.CheckBox tree = layout.findViewById(R.id.export_tree);
+        name.setText("listing.txt");
+        name.setSelectAllOnFocus(true);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.export_listing)
+                .setView(layout)
+                .setPositiveButton(R.string.save, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                final String file = name.getText().toString();
+                if (!FolderPath.validName(file) || !file.toLowerCase(java.util.Locale.ROOT).endsWith(".txt")) {
+                    name.setError(getString(R.string.export_invalid));
+                    return;
+                }
+                final File[] result = new File[1];
+                final boolean asTree = tree.isChecked();
+                final boolean showHidden = Prefs.showHidden(MainActivity.this);
+                dialog.dismiss();
+                Ops.runSafe(MainActivity.this, getString(R.string.export_listing), new Ops.SafeJob() {
+                    @Override
+                    public void run(SafeArchive.Progress progress) throws Exception {
+                        result[0] = ListingExport.save(location, file, asTree, showHidden, progress);
+                    }
+                }, new Runnable() {
+                    @Override
+                    public void run() {
+                        refreshPanes();
+                        toast(result[0].getPath());
+                    }
+                }, null);
+            }
+        });
+    }
+
+    private void pinFolder(PaneView pane) {
+        android.content.pm.ShortcutManager manager = getSystemService(android.content.pm.ShortcutManager.class);
+        File dir = FolderPath.readableDirectory(pane.cwd());
+        if (dir == null || manager == null || !manager.isRequestPinShortcutSupported()) {
+            toast(R.string.shortcut_unavailable);
+            return;
+        }
+        try {
+            FileSafety.checked(dir);
+            String path = dir.getPath();
+            Intent open = new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW)
+                    .putExtra("pinned_folder", path);
+            String id = java.util.UUID.nameUUIDFromBytes(path.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    .toString();
+            String title = dir.getName().isEmpty() ? getString(R.string.internal_storage) : dir.getName();
+            android.content.pm.ShortcutInfo info = new android.content.pm.ShortcutInfo.Builder(this, id)
+                    .setShortLabel(title)
+                    .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_folder))
+                    .setIntent(open)
+                    .build();
+            if (!manager.requestPinShortcut(info, null)) toast(R.string.shortcut_unavailable);
+        } catch (java.io.IOException | RuntimeException e) {
+            toast(R.string.shortcut_unavailable);
+        }
+    }
+
+    private void showSearchDialog(final PaneView pane) {
+        final View layout = LayoutInflater.from(this).inflate(R.layout.dialog_search, null);
+        final EditText query = layout.findViewById(R.id.search_query);
+        final EditText min = layout.findViewById(R.id.search_min);
+        final EditText max = layout.findViewById(R.id.search_max);
+        final EditText date = layout.findViewById(R.id.search_date);
+        final EditText content = layout.findViewById(R.id.search_content);
+        final android.widget.Spinner mode = layout.findViewById(R.id.search_mode);
+        final android.widget.CheckBox hidden = layout.findViewById(R.id.search_hidden);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.search)
+                .setView(layout)
+                .setPositiveButton(R.string.search, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String root = pane.isShowingSearch() ? pane.searchRoot() : pane.cwd();
+                if (FolderPath.readableDirectory(root) == null) {
+                    toast(R.string.scan_local_only);
+                    return;
+                }
+                String name = query.getText().toString();
+                try {
+                    if (min.length() == 0 && max.length() == 0 && date.length() == 0 && content.length() == 0) {
+                        if (name.isEmpty()) {
+                            query.setError(getString(R.string.search_query_hint));
+                            return;
+                        }
+                        runSearch(pane, root, name, mode.getSelectedItemPosition(), hidden.isChecked());
+                    } else {
+                        SearchOptions options = new SearchOptions(name, mode.getSelectedItemPosition(),
+                                hidden.isChecked(), min.getText().toString(), max.getText().toString(),
+                                date.getText().toString().trim(), content.getText().toString());
+                        runAdvanced(pane, root, options);
+                    }
+                    dialog.dismiss();
+                } catch (RuntimeException e) {
+                    date.setError(getString(R.string.search_input_error));
+                }
+            }
+        });
+    }
+
+    void runAdvanced(final PaneView pane, final String root, final SearchOptions options) {
+        final int revision = pane.listingRevision();
+        final SearchOptions.Result[] data = new SearchOptions.Result[1];
+        Ops.runSafe(this, getString(R.string.searching), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                data[0] = options.scan(new File(root), progress);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (revision != pane.listingRevision()) return;
+                SearchOptions.Result result = data[0];
+                pane.showSearchResults(root, result.rows, result.scanned);
+                if (result.limited || result.skipped > 0) {
+                    Toast.makeText(MainActivity.this, getString(R.string.search_partial, result.skipped),
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+        }, null);
     }
 
     private void runSearch(final PaneView pane, final String root, final String query,
@@ -918,6 +1572,7 @@ public class MainActivity extends Activity implements PaneView.Listener {
                         new NativeEngine.SearchListener() {
                             @Override
                             public boolean onResult(String path, boolean isDir, long size, long mtime) {
+                                if (FileSafety.sidecar(path) || FileSafety.inTrash(path)) return true;
                                 results.add(new FileEntry(new File(path).getName(), path, isDir,
                                         size, mtime, path.contains("/."), false, 0));
                                 scanned[0]++;

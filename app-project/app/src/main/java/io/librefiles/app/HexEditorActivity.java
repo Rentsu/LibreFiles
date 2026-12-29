@@ -4,7 +4,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
+import android.view.MotionEvent;
+import android.widget.AdapterView;
+import android.widget.CompoundButton;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -12,38 +19,24 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import io.librefiles.app.engine.NativeEngine;
 
-/**
- * Hex editor: 16-byte rows (offset | hex | ascii), paged reads via the engine,
- * overwrite-only byte editing with one-time .hexbak backup, hex/ascii search,
- * go-to offset. Page cache keeps memory bounded for huge files.
- */
+/** Paged hex viewer with explicit, guarded replacement for raw files only. */
 public class HexEditorActivity extends Activity {
-
-    private static final int PAGE_BYTES = 64 * 1024;
-    private static final int ROW = 16;
-
     private String path;
-    private long size;
-    private final Map<Long, byte[]> cache = new LinkedHashMap<Long, byte[]>() {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, byte[]> eldest) {
-            return size() > 16; // ~1 MiB window
-        }
-    };
+    private HexPage page;
+    private long selected;
+    private int cursorColor;
+    private TextView status;
+    private View previous;
+    private View next;
     private ListView list;
-    private long cursorOffset = -1;
-    private boolean dirty;
     private RowAdapter adapter;
 
     @Override
@@ -51,102 +44,79 @@ public class HexEditorActivity extends Activity {
         Prefs.applyTheme(this);
         super.onCreate(savedInstanceState);
         path = getIntent().getStringExtra("path");
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        list = new ListView(this);
-        adapter = new RowAdapter();
-        list.setAdapter(adapter);
-        list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                cursorOffset = (long) position * ROW;
-                adapter.notifyDataSetChanged();
-            }
-        });
-        list.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
-            @Override
-            public boolean onItemLongClick(android.widget.AdapterView<?> parent, View view,
-                    int position, long id) {
-                cursorOffset = (long) position * ROW;
-                editByteDialog();
-                return true;
-            }
-        });
-        root.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
-        try {
-            size = new java.io.File(path).length();
-        } catch (Exception e) {
-            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        if (!PaneTransfer.isLocal(path)) {
             finish();
             return;
         }
+        status = ViewerChrome.attach(this, getLayoutInflater().inflate(R.layout.hex_page, null));
         setTitle(new java.io.File(path).getName());
+        list = findViewById(R.id.hex_rows);
+        adapter = new RowAdapter();
+        list.setAdapter(adapter);
+        TypedValue accent = new TypedValue();
+        cursorColor = getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true)
+                ? accent.data : 0xff00796b;
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override public void onItemClick(AdapterView<?> parent, View row, int position, long id) {
+                Object tag = row.getTag();
+                int index = tag instanceof Integer ? (Integer) tag : 0;
+                selected = id + Math.max(0, index);
+                updateStatus();
+                adapter.notifyDataSetChanged();
+            }
+        });
+        previous = findViewById(R.id.hex_previous);
+        next = findViewById(R.id.hex_next);
+        previous.setEnabled(false);
+        next.setEnabled(false);
+        previous.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                load(page.start - HexPage.WINDOW);
+            }
+        });
+        next.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                load(page.start + HexPage.WINDOW);
+            }
+        });
+        load(0);
     }
 
-    private byte[] page(long offset) {
-        byte[] hit = cache.get(offset);
-        if (hit != null) {
-            return hit;
-        }
-        byte[] data = NativeEngine.readHexPage(path, offset, PAGE_BYTES, -1L);
-        if (data != null && data.length > 0) {
-            cache.put(offset, data);
-        }
-        return data == null ? new byte[0] : data;
+    private void load(final long offset) {
+        final HexPage[] result = new HexPage[1];
+        Ops.runSafe(this, getString(R.string.opening), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                result[0] = HexPage.read(new java.io.File(path), offset);
+                progress.check();
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                page = result[0];
+                selected = offset;
+                updateStatus();
+                previous.setEnabled(page.start > 0);
+                next.setEnabled(page.start + page.data.length < page.size);
+                adapter.notifyDataSetChanged();
+                list.setSelection((int) ((offset - page.start) / HexPage.ROW));
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (page == null) finish();
+            }
+        });
     }
 
-    private byte byteAt(long offset) {
-        if (offset < 0 || offset >= size) {
-            return 0;
-        }
-        long pageStart = offset / PAGE_BYTES * PAGE_BYTES;
-        byte[] p = page(pageStart);
-        int idx = (int) (offset - pageStart);
-        return idx < p.length ? p[idx] : 0;
-    }
-
-    private void editByteDialog() {
-        if (cursorOffset < 0 || cursorOffset >= size) {
-            return;
-        }
-        final EditText input = new EditText(this);
-        input.setTypeface(Typeface.MONOSPACE);
-        input.setText(String.format(java.util.Locale.US, "%02X", byteAt(cursorOffset)));
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.edit_byte_at, cursorOffset))
-                .setView(input)
-                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        try {
-                            final byte[] data = new byte[1];
-                            data[0] = (byte) Integer.parseInt(input.getText().toString().trim(), 16);
-                            Ops.run(HexEditorActivity.this, getString(R.string.saving), new Ops.Job() {
-                                @Override
-                                public void run(long token) throws Exception {
-                                    long r = NativeEngine.writeHexBytes(path, cursorOffset, data,
-                                            true, token);
-                                    if (r < 0) {
-                                        throw new Exception("write failed (overwrite only)");
-                                    }
-                                }
-                            }, new Runnable() {
-                                @Override
-                                public void run() {
-                                    cache.clear();
-                                    dirty = true;
-                                    adapter.notifyDataSetChanged();
-                                }
-                            });
-                        } catch (NumberFormatException e) {
-                            Toast.makeText(HexEditorActivity.this, R.string.bad_hex, Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+    private void updateStatus() {
+        String type = getIntent().getStringExtra("format");
+        boolean editable = "BIN".equals(type) && BinaryEdit.eligible(new java.io.File(path));
+        status.setText((type == null ? "" : type + " · ") + getString(R.string.safe_hex_viewer)
+                + " · " + getString(editable ? R.string.safe_editable : R.string.safe_read_only) + "\n"
+                + Ops.human(page.size) + " · 0x" + Long.toHexString(selected).toUpperCase(java.util.Locale.ROOT));
     }
 
     private void searchDialog() {
@@ -208,75 +178,72 @@ public class HexEditorActivity extends Activity {
     }
 
     static byte[] parseHex(String text) {
-        String cleaned = text.replaceAll("\\s", "");
-        if (cleaned.length() % 2 != 0) {
-            throw new IllegalArgumentException("odd hex length");
-        }
-        byte[] out = new byte[cleaned.length() / 2];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = (byte) Integer.parseInt(cleaned.substring(i * 2, i * 2 + 2), 16);
-        }
-        return out;
+        return BinaryEdit.parse(text, false);
     }
 
     // ---------------- row rendering ----------------
 
-    private static final char[] HEX = "0123456789ABCDEF".toCharArray();
-
-    private static String hex(byte b) {
-        return String.valueOf(HEX[(b >> 4) & 0xF]) + HEX[b & 0xF];
+    private void highlight(SpannableString text, int from, int length) {
+        int color = android.graphics.Color.luminance(cursorColor) > 0.18f
+                ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
+        text.setSpan(new BackgroundColorSpan(cursorColor), from, from + length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(color), from, from + length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private class RowAdapter extends BaseAdapter {
         @Override
         public int getCount() {
-            return (int) ((size + ROW - 1) / ROW);
+            return page == null ? 0 : page.rows();
         }
 
         @Override
         public Object getItem(int position) {
-            return null;
+            return page.row(position);
         }
 
         @Override
         public long getItemId(int position) {
-            return position;
+            return page.start + (long) position * HexPage.ROW;
         }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            TextView row;
-            if (convertView == null) {
+            TextView row = (TextView) convertView;
+            if (row == null) {
                 row = new TextView(HexEditorActivity.this);
                 row.setTypeface(Typeface.MONOSPACE);
-                row.setTextSize(12);
-                row.setPadding(Icons.dp(HexEditorActivity.this, 8), Icons.dp(HexEditorActivity.this, 2),
-                        Icons.dp(HexEditorActivity.this, 8), Icons.dp(HexEditorActivity.this, 2));
+                row.setTextSize(13);
+                row.setSingleLine(true);
+                row.setTextDirection(View.TEXT_DIRECTION_LTR);
+                row.setMinHeight(Icons.dp(HexEditorActivity.this, 40));
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setOnTouchListener(new View.OnTouchListener() {
+                    @Override public boolean onTouch(View view, MotionEvent event) {
+                        if (event.getActionMasked() != MotionEvent.ACTION_UP) return false;
+                        TextView target = (TextView) view;
+                        int pos = list.getPositionForView(target);
+                        if (pos >= 0 && page != null) {
+                            float x = event.getX() - target.getTotalPaddingLeft();
+                            int column = (int) (x / target.getPaint().measureText("0"));
+                            target.setTag(page.byteAt(pos, column));
+                        }
+                        return false;
+                    }
+                });
+                row.setPadding(Icons.dp(HexEditorActivity.this, 8), Icons.dp(HexEditorActivity.this, 3),
+                        Icons.dp(HexEditorActivity.this, 8), Icons.dp(HexEditorActivity.this, 3));
+            }
+            row.setTag(null);
+            String bytes = page.row(position);
+            long index = selected - getItemId(position);
+            if (index >= 0 && index < HexPage.ROW && selected < page.size) {
+                SpannableString marked = new SpannableString(bytes);
+                highlight(marked, page.hexStart(position) + (int) index * 3, 2);
+                highlight(marked, page.asciiStart(position) + (int) index, 1);
+                row.setText(marked);
             } else {
-                row = (TextView) convertView;
+                row.setText(bytes);
             }
-            long offset = (long) position * ROW;
-            StringBuilder sb = new StringBuilder();
-            sb.append(String.format("%08X  ", offset));
-            StringBuilder ascii = new StringBuilder();
-            for (int i = 0; i < ROW; i++) {
-                long o = offset + i;
-                if (o >= size) {
-                    sb.append("   ");
-                    ascii.append(' ');
-                    continue;
-                }
-                byte b = byteAt(o);
-                sb.append(hex(b)).append(' ');
-                ascii.append(b >= 0x20 && b < 0x7F ? (char) b : '.');
-            }
-            sb.append(' ').append(ascii);
-            if (cursorOffset >= offset && cursorOffset < offset + ROW) {
-                row.setTextColor(0xFFFFB74D);
-            } else {
-                row.setTextColor(dirty ? 0xFFE0CDA0 : 0xFFCFD8DC);
-            }
-            row.setText(sb.toString());
             return row;
         }
     }
@@ -284,12 +251,22 @@ public class HexEditorActivity extends Activity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_hex, menu);
+        menu.findItem(R.id.hex_edit).setVisible("BIN".equals(getIntent().getStringExtra("format"))
+                && BinaryEdit.eligible(new java.io.File(path)));
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == android.R.id.home) {
+            finish();
+            return true;
+        }
+        if (id == R.id.hex_edit) {
+            editBytes();
+            return true;
+        }
         if (id == R.id.hex_search) {
             searchDialog();
             return true;
@@ -297,16 +274,119 @@ public class HexEditorActivity extends Activity {
             gotoOffset();
             return true;
         } else if (id == R.id.hex_refresh) {
-            cache.clear();
-            adapter.notifyDataSetChanged();
+            load(0);
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
+    private void bindKeypad(View panel, final EditText value, android.widget.CheckBox text) {
+        final ViewGroup keys = panel.findViewById(R.id.byte_keys);
+        value.setShowSoftInputOnFocus(false);
+        text.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton button, boolean keyboard) {
+                keys.setVisibility(keyboard ? View.GONE : View.VISIBLE);
+                value.setShowSoftInputOnFocus(keyboard);
+                value.requestFocus();
+                android.view.inputmethod.InputMethodManager ime = (android.view.inputmethod.InputMethodManager)
+                        getSystemService(INPUT_METHOD_SERVICE);
+                if (ime != null) {
+                    if (keyboard) ime.showSoftInput(value, 0);
+                    else ime.hideSoftInputFromWindow(value.getWindowToken(), 0);
+                }
+            }
+        });
+        for (int i = 0; i < keys.getChildCount(); i++) {
+            final int digit = i;
+            keys.getChildAt(i).setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    int from = Math.max(0, Math.min(value.getSelectionStart(), value.getSelectionEnd()));
+                    int to = Math.max(0, Math.max(value.getSelectionStart(), value.getSelectionEnd()));
+                    if (digit == 17) {
+                        if (from == to && from > 0) from = Character.offsetByCodePoints(value.getText(), from, -1);
+                        value.getText().delete(from, to);
+                    } else {
+                        value.getText().replace(from, to, digit == 16 ? " " : "0123456789ABCDEF".substring(digit, digit + 1));
+                    }
+                }
+            });
+        }
+    }
+
+    private void editBytes() {
+        if (page == null) return;
+        View view = getLayoutInflater().inflate(R.layout.dialog_binary_edit, null);
+        final EditText offset = view.findViewById(R.id.byte_offset);
+        final EditText value = view.findViewById(R.id.byte_value);
+        final android.widget.CheckBox text = view.findViewById(R.id.byte_text);
+        offset.setText(String.valueOf(selected));
+        bindKeypad(view, value, text);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hex_edit)
+                .setView(view)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        try {
+                            long start = HexPage.parseOffset(offset.getText().toString());
+                            byte[] bytes = BinaryEdit.parse(value.getText().toString(), text.isChecked());
+                            previewEdit(start, bytes);
+                        } catch (IllegalArgumentException invalid) {
+                            Toast.makeText(HexEditorActivity.this, R.string.bad_hex, Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }).show();
+    }
+
+    private void previewEdit(final long offset, final byte[] bytes) {
+        final BinaryEdit[] result = new BinaryEdit[1];
+        Ops.runSafe(this, getString(R.string.opening), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                result[0] = BinaryEdit.prepare(new java.io.File(path), offset, bytes);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                final BinaryEdit edit = result[0];
+                new AlertDialog.Builder(HexEditorActivity.this)
+                        .setTitle(R.string.hex_edit)
+                        .setMessage(getString(R.string.hex_edit_confirm, edit.offset,
+                                BinaryEdit.hex(edit.before), BinaryEdit.hex(edit.after)))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.save, new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int which) {
+                                saveEdit(edit);
+                            }
+                        }).show();
+            }
+        }, null);
+    }
+
+    private void saveEdit(final BinaryEdit edit) {
+        final SafeWrite.Commit[] result = new SafeWrite.Commit[1];
+        Ops.runSafe(this, getString(R.string.saving), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                result[0] = edit.save(progress);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(HexEditorActivity.this,
+                        getString(R.string.safe_created, result[0].backup.getName()), Toast.LENGTH_LONG).show();
+                load(edit.offset);
+            }
+        }, null);
+    }
+
     private void gotoOffset() {
         final EditText input = new EditText(this);
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setHint(R.string.hex_offset_hint);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.goto_offset)
                 .setView(input)
@@ -314,13 +394,10 @@ public class HexEditorActivity extends Activity {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
                         try {
-                            long off = Long.parseLong(input.getText().toString().trim());
-                            if (off < size) {
-                                cursorOffset = off;
-                                list.setSelection((int) (off / ROW));
-                                adapter.notifyDataSetChanged();
-                            }
-                        } catch (Exception ignored) {
+                            long off = HexPage.parseOffset(input.getText().toString());
+                            load(off);
+                        } catch (NumberFormatException e) {
+                            Toast.makeText(HexEditorActivity.this, R.string.bad_offset, Toast.LENGTH_SHORT).show();
                         }
                     }
                 })

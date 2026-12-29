@@ -1,42 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <LinearLayout
+    <View
+        android:id="@+id/pane_indicator"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/pane_switch"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="@dimen/touch_target"
-            android:minHeight="@dimen/touch_target"
-            android:padding="8dp"
-            android:background="@drawable/pane_switch_bg"
-            android:foreground="?android:attr/selectableItemBackground"
-            android:textColor="@color/pane_switch_text"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <HorizontalScrollView
-            android:id="@+id/breadcrumb_scroll"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/breadcrumb_row"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="8dp" />
-        </HorizontalScrollView>
-    </LinearLayout>
+        android:layout_height="@dimen/pane_indicator_height"
+        android:background="?android:attr/colorAccent"
+        android:importantForAccessibility="no"
+        android:visibility="invisible" />
 
     <SearchView
         android:id="@+id/folder_filter"
@@ -87,10 +58,13 @@
 
     <TextView
         android:id="@+id/pane_footer"
+        android:background="@drawable/pane_footer_bg"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="@dimen/pane_inset"
-        android:paddingVertical="8dp"
+        android:paddingVertical="4dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:textSize="13sp"
         android:textColor="?android:attr/textColorSecondary"
         android:accessibilityLiveRegion="polite" />

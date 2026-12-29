@@ -4,4 +4,9 @@
     <item android:id="@+id/arc_extract_selected" android:title="Extract selected" android:showAsAction="never" />
     <item android:id="@+id/arc_verify" android:title="Integrity check" android:showAsAction="never" />
     <item android:id="@+id/arc_reload" android:title="Reload" android:showAsAction="never" />
+    <item android:id="@+id/arc_apk_info" android:title="@string/safe_apk_info" android:showAsAction="never" />
+    <item
+        android:id="@+id/arc_edit_copy"
+        android:title="@string/zip_edit"
+        android:showAsAction="never" />
 </menu>

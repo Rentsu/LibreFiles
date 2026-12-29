@@ -35,7 +35,10 @@ and model constructor descriptors. It does not check the runtime class loader.
 The unsigned release output is not an installable app. For a local debug build,
 after the native library is built, run `(cd app-project && gradle assembleDebug)`.
 
-The browser test script runs Java-only checks. It does not build an APK.
+The browser script runs the JVM suites in a temporary directory and creates
+synthetic ZIP, TAR, GZ, XML and text fixtures using Python's standard library.
+Run it as an ordinary user so permission-denied checks are meaningful.
+No APK is built by these tests.
 The device tests below require a separate Android build.
 
 ## Android smoke tests
@@ -62,9 +65,9 @@ The device tests below require a separate Android build.
   should be disabled. Start recursive search in B and check Back returns to
   that folder rather than changing pane A.
 
-- At 320dp, 599dp, 600dp and tablet widths, check both pane modes. At
-  600dp and up, dual panes should be side by side. Below that, they should
-  stack. Rotate and resize with different directories open; check that
+- At 320dp, 599dp, 600dp and tablet widths, check both pane modes. Dual panes
+  should stay side by side at equal widths. Rotate and resize with different
+  directories open; check that
   history, selections, filters and the active pane survive.
 - Tap A or B without opening a file. Verify Back, Up, Filter and the Paste
   label target that pane. Switch to single pane and verify the label and
@@ -76,6 +79,12 @@ The device tests below require a separate Android build.
 - Open a directory and a ZIP with files and subdirectories. Check names, sizes
   and modification times. Navigate rapidly and ensure an old listing never
   replaces a newer one.
+- Long-press a local ZIP. Try **Extract here**, a new folder and **Use other
+  pane** from both sides. Check the path preview and confirm that an existing
+  file or folder blocks extraction without merging. Cancel midway and verify
+  the ZIP remains and incomplete output is removed.
+- On supported internal storage, opt into moving the ZIP to Trash. Restore it
+  and compare checksums. Verify a failed extraction never moves the original.
 - Confirm the main toolbar exposes the menu. In dual-pane mode, navigate pane B.
   Verify Back and Paste use the active pane. Repeat in single-pane mode.
 - Copy and move two files with the same name but different contents. Keep Both

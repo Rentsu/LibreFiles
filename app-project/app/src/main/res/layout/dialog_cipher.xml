@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/cipher_info" />
+
+    <TextView
+        android:id="@+id/cipher_notice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <EditText
+        android:id="@+id/cipher_password"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:hint="@string/cipher_password"
+        android:inputType="textPassword"
+        android:importantForAutofill="no"
+        android:saveEnabled="false"
+        android:maxLength="128" />
+
+    <EditText
+        android:id="@+id/cipher_confirmation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:hint="@string/cipher_confirm"
+        android:inputType="textPassword"
+        android:importantForAutofill="no"
+        android:saveEnabled="false"
+        android:maxLength="128" />
+    <CheckBox
+        android:id="@+id/cipher_stage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="false"
+        android:minHeight="@dimen/touch_target"
+        android:text="@string/cipher_stage" />
+</LinearLayout>

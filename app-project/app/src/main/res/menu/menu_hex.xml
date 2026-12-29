@@ -3,4 +3,8 @@
     <item android:id="@+id/hex_search" android:title="Search bytes" android:showAsAction="ifRoom" />
     <item android:id="@+id/hex_goto" android:title="Go to offset" android:showAsAction="never" />
     <item android:id="@+id/hex_refresh" android:title="Refresh" android:showAsAction="never" />
+    <item
+        android:id="@+id/hex_edit"
+        android:title="@string/hex_edit"
+        android:showAsAction="never" />
 </menu>

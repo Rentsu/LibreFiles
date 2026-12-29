@@ -31,7 +31,7 @@ public final class Icons {
                     icon = R.drawable.ic_audio;
                     tint = R.color.lf_tile_audio;
                     break;
-                case "zip": case "tar": case "gz": case "7z": case "rar": case "apk": case "jar":
+                case "zip": case "tar": case "gz": case "tgz": case "7z": case "rar": case "apk": case "jar":
                     icon = R.drawable.ic_archive;
                     tint = R.color.lf_tile_archive;
                     break;

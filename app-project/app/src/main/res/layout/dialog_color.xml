@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <View
+        android:id="@+id/color_swatch"
+        android:layout_width="match_parent"
+        android:layout_height="40dp" />
+
+    <EditText
+        android:id="@+id/color_hex"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/ed_hex_hint"
+        android:inputType="textNoSuggestions"
+        android:maxLength="7"
+        android:minHeight="@dimen/touch_target" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/color_hue"
+        android:text="@string/ed_hue" />
+
+    <SeekBar
+        android:id="@id/color_hue"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target"
+        android:max="359" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/color_saturation"
+        android:text="@string/ed_saturation" />
+
+    <SeekBar
+        android:id="@id/color_saturation"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target"
+        android:max="100" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/color_brightness"
+        android:text="@string/ed_brightness" />
+
+    <SeekBar
+        android:id="@id/color_brightness"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target"
+        android:max="100" />
+</LinearLayout>

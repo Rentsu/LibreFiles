@@ -94,6 +94,19 @@ public final class SafAccess {
         return TREES.get(token);
     }
 
+    /** An added tree without a child ID refers to its granted root document. */
+    private static Uri directoryUri(String location) throws FileNotFoundException {
+        Uri grant = tree(tokenOf(location));
+        if (grant == null) {
+            throw new FileNotFoundException("Missing folder grant");
+        }
+        String id = docIdOf(location);
+        if (id.isEmpty()) {
+            id = DocumentsContract.getTreeDocumentId(grant);
+        }
+        return DocumentsContract.buildDocumentUriUsingTree(grant, id);
+    }
+
     /** Child documents of a SAF directory, encoded as saf://token/docId. */
     public static List<SafEntry> listChildren(Context c, String location) throws FileNotFoundException {
         String token = tokenOf(location);
@@ -195,7 +208,8 @@ public final class SafAccess {
 
     /** Create a directory; returns its encoded location. */
     public static String createDirectory(Context c, String parent, String name) throws FileNotFoundException {
-        Uri parentDoc = DocumentsContract.buildDocumentUriUsingTree(tree(tokenOf(parent)), docIdOf(parent));
+        Uri parentDoc = directoryUri(parent);
+        checkDocumentWrite(parentDoc, name);
         try {
             Uri newDir = DocumentsContract.createDocument(c.getContentResolver(), parentDoc,
                     DocumentsContract.Document.MIME_TYPE_DIR, name);
@@ -205,9 +219,19 @@ public final class SafAccess {
         }
     }
 
+    private static void checkDocumentWrite(Uri parent, String name) throws FileNotFoundException {
+        try {
+            FileSafety.checkDocumentWrite(DocumentsContract.getTreeDocumentId(parent),
+                    DocumentsContract.getDocumentId(parent), name);
+        } catch (java.io.IOException e) {
+            throw new FileNotFoundException(e.getMessage());
+        }
+    }
+
     /** Create an empty file; returns its encoded location. */
     public static String createFile(Context c, String parent, String name, String mime) throws FileNotFoundException {
-        Uri parentDoc = DocumentsContract.buildDocumentUriUsingTree(tree(tokenOf(parent)), docIdOf(parent));
+        Uri parentDoc = directoryUri(parent);
+        checkDocumentWrite(parentDoc, name);
         try {
             Uri newDoc = DocumentsContract.createDocument(c.getContentResolver(), parentDoc, mime, name);
             return "saf://" + tokenOf(parent) + "/" + DocumentsContract.getDocumentId(newDoc);

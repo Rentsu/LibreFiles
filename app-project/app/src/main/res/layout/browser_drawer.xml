@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/browser_drawer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone"
+    android:background="@color/lf_browser_scrim"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ScrollView
+        android:id="@+id/drawer_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="?android:attr/colorBackground"
+        android:clickable="true"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="?attr/lfBrowserHeader">
+
+                <TextView
+                    android:id="@+id/drawer_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:padding="18dp"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/drawer_close"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:src="@drawable/ic_close"
+                    android:contentDescription="@string/close_drawer" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/drawer_dashboard"
+                style="@style/DrawerItem"
+                android:text="@string/storage_dashboard" />
+
+            <Button
+                android:id="@+id/drawer_internal"
+                style="@style/DrawerItem"
+                android:text="@string/internal_storage" />
+
+            <Button
+                android:id="@+id/drawer_locations"
+                style="@style/DrawerItem"
+                android:text="@string/locations" />
+
+            <LinearLayout
+                android:id="@+id/drawer_favorites"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/drawer_add_storage"
+                style="@style/DrawerItem"
+                android:text="@string/add_storage" />
+
+            <Button
+                android:id="@+id/drawer_access"
+                style="@style/DrawerItem"
+                android:text="@string/folder_access" />
+
+            <TextView
+                android:id="@+id/drawer_scan_label"
+                style="@style/DrawerSection"
+                android:text="@string/scans" />
+
+            <TextView
+                android:id="@+id/drawer_scan_path"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="18dp"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:textSize="13sp"
+                android:textColor="?android:attr/textColorSecondary" />
+
+            <Button
+                android:id="@+id/drawer_analysis"
+                style="@style/DrawerItem"
+                android:text="@string/storage_analysis" />
+
+            <Button
+                android:id="@+id/drawer_duplicates"
+                style="@style/DrawerItem"
+                android:text="@string/duplicate_finder" />
+
+            <Button
+                android:id="@+id/drawer_trash"
+                style="@style/DrawerItem"
+                android:text="@string/trash" />
+
+            <Button
+                android:id="@+id/drawer_tasks"
+                style="@style/DrawerItem"
+                android:text="@string/queue_tasks" />
+
+            <Button
+                android:id="@+id/drawer_settings"
+                style="@style/DrawerItem"
+                android:text="@string/settings" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

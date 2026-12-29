@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="safe_open_as">Open as…</string>
+    <string name="safe_text">Text editor</string>
+    <string name="safe_hex">Open in Hex</string>
+    <string name="safe_archive">Open as archive</string>
+    <string name="safe_media">Image / Media</string>
+    <string name="safe_editable">Editable</string>
+    <string name="safe_restore">Restore backup</string>
+    <string name="safe_confirm">Restore %1$s?\n\nBackup: %2$s · %3$s\nA verified backup of the current file will be created first.</string>
+    <string name="safe_restored">Restored. Previous version saved as .rbs.</string>
+    <string name="safe_created">Saved. Backup: %1$s</string>
+    <string name="safe_invalid_encoding">Cannot decode this file. Choose another encoding or open in Hex.</string>
+    <string name="safe_unavailable">File not found or inaccessible. Check storage access.</string>
+    <string name="safe_truncated">Incomplete file or archive. Check the source.</string>
+    <string name="safe_access">Permission denied or read-only storage.</string>
+    <string name="safe_full">Not enough free space. Check available storage.</string>
+    <string name="safe_preview">Preview</string>
+    <string name="safe_preview_limit">Preview limited to the first %1$s. Open in Hex for the full file.</string>
+    <string name="safe_encoding_title">Choose encoding</string>
+    <string name="safe_hex_viewer">Hex viewer</string>
+    <string name="safe_hex_large">File too large for the list. Use Go to offset to browse other sections.</string>
+    <string name="safe_destination">Extract into folder</string>
+    <string name="safe_apk_info">APK info</string>
+    <string name="safe_verified">Checked %1$d entries.</string>
+    <string name="safe_selection">Select for extraction</string>
+    <string name="safe_deselect">Deselect</string>
+    <string name="safe_unsupported_preview">Only text and images can be previewed here.</string>
+    <string name="safe_7z">7Z · Read-only listing</string>
+    <string name="safe_encoding_change">Changing the encoding reloads the file and discards unsaved changes. Continue?</string>
+    <string name="safe_read_only">Read-only</string>
+    <string name="safe_previous">Previous page</string>
+    <string name="safe_next">Next page</string>
+    <string name="safe_truncated_preview">Preview limited to 256 KiB.</string>
+    <string name="safe_delete_backup">Delete backup %1$s? This version cannot be restored afterward.</string>
+</resources>

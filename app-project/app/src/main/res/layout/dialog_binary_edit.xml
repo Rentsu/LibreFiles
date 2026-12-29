@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/hex_edit_help" />
+    <EditText
+        android:id="@+id/byte_offset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/hex_offset_hint"
+        android:inputType="textNoSuggestions"
+        android:minHeight="@dimen/touch_target"
+        android:maxLength="20" />
+    <EditText
+        android:id="@+id/byte_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/hex_edit_hint"
+        android:inputType="textNoSuggestions"
+        android:minHeight="@dimen/touch_target"
+        android:maxLength="768" />
+    <CheckBox
+        android:id="@+id/byte_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:text="@string/hex_edit_text" />
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true">
+        <GridLayout
+            android:id="@+id/byte_keys"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="6">
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_0" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_1" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_2" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_3" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_4" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_5" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_6" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_7" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_8" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_9" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_a" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_b" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_c" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_d" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_e" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_digit_f" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_space" />
+            <Button
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:padding="0dp"
+                android:minWidth="@dimen/touch_target"
+                android:text="@string/byte_delete" android:contentDescription="@string/byte_backspace" />
+        </GridLayout>
+    </HorizontalScrollView>
+</LinearLayout>

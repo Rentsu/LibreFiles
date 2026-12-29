@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/diff_names"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="3"
+        android:ellipsize="middle"
+        android:textSize="14sp" />
+
+    <ListView
+        android:id="@+id/diff_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:dividerHeight="1dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/diff_mode"
+            android:layout_width="wrap_content"
+            android:minWidth="@dimen/touch_target"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/diff_side" />
+        <Button
+            android:id="@+id/diff_prev"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/touch_target"
+            android:minHeight="@dimen/touch_target"
+            android:contentDescription="@string/diff_previous"
+            android:text="@string/diff_up_arrow" />
+        <Button
+            android:id="@+id/diff_jump"
+            android:layout_width="wrap_content"
+            android:minWidth="@dimen/touch_target"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="@dimen/touch_target"
+            android:contentDescription="@string/diff_next"
+            android:text="@string/diff_down_arrow" />
+    </LinearLayout>
+</LinearLayout>

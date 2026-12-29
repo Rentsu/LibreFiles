@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/lfBrowserHeader"
+        android:gravity="center_vertical"
+        android:minHeight="60dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/ed_back"
+            style="@style/EditorIcon"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingVertical="6dp">
+
+            <TextView
+                android:id="@+id/ed_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:background="?attr/lfBrowserHeader">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <ImageButton
+                android:id="@+id/ed_undo"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/ed_undo"
+                android:src="@drawable/ic_ed_undo" />
+
+            <ImageButton
+                android:id="@+id/ed_redo"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/ed_redo"
+                android:src="@drawable/ic_ed_redo" />
+
+            <ImageButton
+                android:id="@+id/ed_find"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/find"
+                android:src="@drawable/ic_ed_find" />
+
+            <Button
+                android:id="@+id/ed_format"
+                style="@style/EditorCommand"
+                android:contentDescription="@string/ed_format_code"
+                android:text="@string/ed_format_symbol" />
+
+            <ImageButton
+                android:id="@+id/ed_save_now"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/ed_save_now"
+                android:src="@android:drawable/ic_menu_save" />
+
+            <ImageButton
+                android:id="@+id/ed_more"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/ed_more"
+                android:src="@drawable/ic_selection_actions" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal">
+
+        <io.librefiles.app.LineGutter
+            android:id="@+id/ed_gutter"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:background="?attr/lfBrowserHeader"
+            android:contentDescription="@string/line_selection" />
+
+        <EditText
+            android:id="@+id/ed_body"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:fontFamily="monospace"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="8dp"
+            android:saveEnabled="false"
+            android:scrollbars="vertical"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/ed_symbols"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/ed_symbols_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/ed_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:paddingHorizontal="8dp"
+        android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?attr/lfBrowserHeader"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="13sp"
+        android:maxLines="2"
+        android:ellipsize="end" />
+
+    <LinearLayout
+        android:id="@+id/ed_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/lfBrowserHeader"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/ed_query"
+                style="@style/EditorQuery"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="@string/find"
+                android:maxLength="256" />
+
+            <TextView
+                android:id="@+id/ed_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:paddingHorizontal="6dp"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/ed_close"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/ed_close_find"
+                android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/ed_case_chip"
+                style="@style/EditorCommand"
+                android:contentDescription="@string/ed_match_case"
+                android:text="@string/ed_match_symbol" />
+
+            <Button
+                android:id="@+id/ed_regex_chip"
+                style="@style/EditorCommand"
+                android:contentDescription="@string/ed_regex"
+                android:text="@string/ed_pattern_symbol" />
+
+            <Button
+                android:id="@+id/ed_word_chip"
+                style="@style/EditorCommand"
+                android:contentDescription="@string/ed_whole_word"
+                android:text="@string/ed_whole_symbol" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/ed_replacement"
+            style="@style/EditorQuery"
+            android:hint="@string/replace_with"
+            android:imeOptions="actionDone"
+            android:maxLength="1024"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/ed_previous"
+                style="@style/EditorCommand"
+                android:text="@string/ed_previous" />
+
+            <Button
+                android:id="@+id/ed_next"
+                style="@style/EditorCommand"
+                android:text="@string/ed_next" />
+
+            <Button
+                android:id="@+id/ed_replace"
+                style="@style/EditorCommand"
+                android:text="@string/replace" />
+
+            <Button
+                android:id="@+id/ed_all"
+                style="@style/EditorCommand"
+                android:contentDescription="@string/ed_replace_all"
+                android:text="@string/ed_all" />
+
+            <ImageButton
+                android:id="@+id/ed_options"
+                style="@style/EditorIcon"
+                android:contentDescription="@string/ed_find_options"
+                android:src="@drawable/ic_selection_more" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

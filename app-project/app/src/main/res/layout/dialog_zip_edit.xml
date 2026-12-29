@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <EditText
+        android:id="@+id/zip_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:hint="@string/zip_input"
+        android:inputType="textNoSuggestions"
+        android:maxLines="2" />
+    <EditText
+        android:id="@+id/zip_entry"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch_target"
+        android:hint="@string/zip_entry"
+        android:inputType="textNoSuggestions"
+        android:maxLines="2" />
+</LinearLayout>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/output_charset"
+        android:text="@string/encoding" />
+
+    <Spinner
+        android:id="@id/output_charset"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target"
+        android:entries="@array/editor_output_encodings" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:labelFor="@+id/output_lines"
+        android:text="@string/ed_endings" />
+
+    <Spinner
+        android:id="@id/output_lines"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target"
+        android:entries="@array/editor_endings" />
+</LinearLayout>

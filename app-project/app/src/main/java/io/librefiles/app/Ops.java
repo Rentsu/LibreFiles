@@ -22,6 +22,16 @@ public final class Ops {
         void run(long cancelToken) throws Exception;
     }
 
+    interface SafeJob {
+        void run(SafeArchive.Progress progress) throws Exception;
+    }
+
+    /** Java jobs share the same UI, but cancellation is checked in their own stream loops. */
+    static void runSafe(final Activity activity, String title, final SafeJob job,
+            Runnable complete, Runnable incomplete) {
+        runInternal(activity, title, null, job, complete, incomplete);
+    }
+
     /** Format bytes for progress rows. */
     public static String human(long bytes) {
         if (bytes < 1024) {
@@ -45,6 +55,11 @@ public final class Ops {
 
     public static void run(final Activity activity, final String title, final Job job,
             final Runnable onComplete, final Runnable onIncomplete) {
+        runInternal(activity, title, job, null, onComplete, onIncomplete);
+    }
+
+    private static void runInternal(final Activity activity, String title, final Job job,
+            final SafeJob safeJob, final Runnable onComplete, final Runnable onIncomplete) {
         final View view = LayoutInflater.from(activity).inflate(R.layout.dialog_progress, null);
         final TextView titleView = view.findViewById(R.id.progress_title);
         final TextView detail = view.findViewById(R.id.progress_detail);
@@ -58,13 +73,32 @@ public final class Ops {
                 .setCancelable(false)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        final long token = NativeEngine.createCancelToken();
+        final long token = job == null ? -1 : NativeEngine.createCancelToken();
+        final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+        final SafeArchive.Progress progress = new SafeArchive.Progress() {
+            @Override
+            public void check() throws java.io.IOException {
+                if (stop.get()) throw new java.io.InterruptedIOException();
+            }
+
+            @Override
+            public void update(final long bytes, final String item) {
+                detail.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        detail.setText(human(bytes) + " · " + item);
+                    }
+                });
+            }
+        };
 
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                NativeEngine.cancelToken(token);
+                if (job == null) stop.set(true);
+                else NativeEngine.cancelToken(token);
+                v.setEnabled(false);
                 detail.setText(R.string.cancelling);
             }
         });
@@ -76,13 +110,24 @@ public final class Ops {
                 String error = null;
                 boolean cancelled = false;
                 try {
-                    job.run(token);
-                } catch (CancelException e) {
+                    if (job != null) job.run(token);
+                    else safeJob.run(progress);
+                } catch (CancelException | java.io.InterruptedIOException e) {
                     cancelled = true;
                 } catch (Throwable t) {
-                    error = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+                    if (t instanceof java.nio.charset.CharacterCodingException) {
+                        error = activity.getString(R.string.safe_invalid_encoding);
+                    } else if (t instanceof java.io.FileNotFoundException) {
+                        error = activity.getString(R.string.safe_unavailable);
+                    } else if (t instanceof java.io.EOFException) {
+                        error = activity.getString(R.string.safe_truncated);
+                    } else if (t instanceof java.nio.file.AccessDeniedException || t instanceof SecurityException) {
+                        error = activity.getString(R.string.safe_access);
+                    } else if (t.getMessage() != null && t.getMessage().contains("ENOSPC")) {
+                        error = activity.getString(R.string.safe_full);
+                    } else error = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
                 } finally {
-                    NativeEngine.destroyToken(token);
+                    if (job != null) NativeEngine.destroyToken(token);
                 }
                 final String err = error;
                 final boolean wasCancelled = cancelled;
@@ -93,6 +138,7 @@ public final class Ops {
                             dialog.dismiss();
                         } catch (Exception ignored) {
                         }
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
                         if ((wasCancelled || err != null) && onIncomplete != null) {
                             onIncomplete.run();
                         }

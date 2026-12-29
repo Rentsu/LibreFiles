@@ -43,13 +43,32 @@ def layout(name):
 
 
 def check_browser():
-    panes = layout("activity_main")["@+id/browser_panes"]
+    panes = layout("main")["@+id/browser_panes"]
     for key in ("pane_a", "pane_b"):
         pane = panes.find(f"*[@{ANDROID}id='@+id/{key}']")
         assert pane is not None and pane.get(ANDROID + "layout_weight") == "1"
-    for folder, expected in (("values", "false"), ("values-w600dp", "true")):
-        flags = ET.parse(RES / folder / "bools.xml")
-        assert flags.find("bool[@name='panes_horizontal']").text == expected
+    assert panes.get(ANDROID + "orientation") == "horizontal"
+    assert [child.get(ANDROID + "id") for child in panes] == [
+        "@+id/pane_a", "@+id/pane_divider", "@+id/pane_b"
+    ]
+    for pane in [panes[0], panes[2]]:
+        assert pane.get(ANDROID + "layout_width") == "0dp"
+        assert pane.get(ANDROID + "layout_weight") == "1"
+        assert pane.get(ANDROID + "layout_height") == "match_parent"
+        assert pane.get(ANDROID + "visibility", "visible") == "visible"
+    assert panes[1].get(ANDROID + "layout_width") == "@dimen/pane_divider_size"
+    assert panes[1].get(ANDROID + "layout_height") == "match_parent"
+    flags = ET.parse(RES / "values/bools.xml")
+    assert flags.find("bool[@name='dual_pane_default']").text == "true"
+    assert len(list(RES.glob("values*/bools.xml"))) == 1
+    activity = (MAIN / "java/io/librefiles/app/MainActivity.java").read_text()
+    assert "arrangePanes" not in activity and "setOrientation" not in activity
+    assert "Prefs.setDualPane(this, !Prefs.dualPane(this))" in activity
+    assert "paneB.setVisibility(dual ? View.VISIBLE : View.GONE)" in activity
+    assert "divider.setVisibility(dual ? View.VISIBLE : View.GONE)" in activity
+    assert "focusPane(dual && activePane == paneB ? paneB : paneA)" in activity
+    for file in MAIN.rglob("*.java"):
+        assert "panes_horizontal" not in file.read_text()
 
     for name in ("item_file_row", "item_file_grid"):
         views = layout(name)
@@ -60,7 +79,7 @@ def check_browser():
     sizes = ET.parse(RES / "values/dimens.xml")
     for token in ("touch_target", "file_row_height"):
         assert int(sizes.find(f"dimen[@name='{token}']").text[:-2]) >= 48
-    print("Browser layout checks passed: pane weights, width qualifier, row bindings and touch sizes.")
+    print("Browser layout checks passed: pane weights, horizontal layout, toggle, row bindings and touch sizes.")
 
 
 if __name__ == "__main__":

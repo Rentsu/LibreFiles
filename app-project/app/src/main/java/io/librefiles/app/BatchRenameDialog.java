@@ -174,6 +174,11 @@ public final class BatchRenameDialog {
         Ops.run(activity, activity.getString(R.string.batch_rename), new Ops.Job() {
             @Override
             public void run(long token) throws Exception {
+                FileSafety.trees(olds);
+                for (String target : news) {
+                    FileSafety.forWrite(new java.io.File(target));
+                    if (FileSafety.sidecar(target)) throw new java.io.IOException("Reserved backup extension.");
+                }
                 NativeEngine.renameApply(olds.toArray(new String[0]), news.toArray(new String[0]),
                         token, Ops.dialogProgress(null, null, null));
             }

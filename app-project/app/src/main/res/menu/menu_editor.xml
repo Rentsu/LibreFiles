@@ -1,13 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/ed_save" android:title="Save" android:showAsAction="ifRoom" />
-    <item android:id="@+id/ed_undo" android:title="Undo" android:showAsAction="never" />
-    <item android:id="@+id/ed_redo" android:title="Redo" android:showAsAction="never" />
-    <item android:id="@+id/ed_search" android:title="Find" android:showAsAction="never" />
-    <item android:id="@+id/ed_replace" android:title="Replace" android:showAsAction="never" />
-    <item android:id="@+id/ed_goto" android:title="Go to line" android:showAsAction="never" />
-    <item android:id="@+id/ed_encoding" android:title="Encoding" android:showAsAction="never" />
-    <item android:id="@+id/ed_wrap" android:title="Toggle wrap" android:showAsAction="never" />
-    <item android:id="@+id/ed_font" android:title="Font size" android:showAsAction="never" />
-    <item android:id="@+id/ed_save_as" android:title="Save as" android:showAsAction="never" />
+    <item
+        android:id="@+id/ed_save"
+        android:title="@string/save" />
+    <item
+        android:id="@+id/ed_save_as"
+        android:title="@string/save_as" />
+    <item
+        android:id="@+id/ed_replace_mode"
+        android:title="@string/replace" />
+    <item
+        android:id="@+id/ed_goto"
+        android:title="@string/go_to_line" />
+    <item
+        android:id="@+id/ed_encoding"
+        android:title="@string/ed_reopen" />
+    <item
+        android:id="@+id/ed_convert"
+        android:title="@string/ed_convert_output"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/ed_percent"
+        android:title="@string/ed_percent_label"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/ed_byte_offset"
+        android:title="@string/ed_byte_label"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/ed_color"
+        android:title="@string/ed_color_label"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/ed_indent"
+        android:title="@string/ed_indent_label"
+        android:checkable="true"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/ed_wrap"
+        android:title="@string/ed_toggle_wrap"
+        android:checkable="true" />
+    <item
+        android:id="@+id/ed_font"
+        android:title="@string/ed_font" />
+    <item
+        android:id="@+id/ed_hex"
+        android:title="@string/safe_hex" />
 </menu>

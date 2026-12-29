@@ -18,53 +18,45 @@ librefiles/
 │                            unsafe code is fd handling + ZipCrypto core loop.
 ├── app-project/             Android app (Java 11 + XML, framework-only, no
 │   └── app/src/main/        androidx): dual/single pane browser, text editor,
-│                            hex editor, archive browser, APK inspector,
+│                            hex viewer, archive browser, APK inspector,
 │                            storage analysis, duplicate finder, themes.
 └── scripts/                 build-apk.sh, package-source.sh, check-jni.py
 ```
 
 ## Features
 
-- Single-pane or dual-pane browsing with independent history, selection and
-  breadcrumbs. Dual pane defaults to on for tablets (smallest width ≥ 600dp).
-  When enabled, panes sit side by side at 600dp of available width or more
-  and stack below that. Tap A or B to choose the target for Back and Paste.
-- List and grid views with selection checkmarks, file-type icons, and
-  distinct empty-folder and no-results messages.
-- Copy / move / rename / delete / new folder, batch rename with live preview
-  and collision detection, multi-select with contextual actions
-- Conflict resolution: skip / replace / keep both / cancel + apply-to-all
-- Per-pane folder filter: type a name fragment or a suffix such as `*.zip`.
-  The filter uses loaded entries only. Recursive search is a separate action.
-- Select all visible files and folders, invert the visible selection, or copy
-  selected local paths as plain text, one per line, to the Android clipboard.
-- Sort by name, size, modified time or extension in either direction.
-  Both panes use the same saved order. Folders stay first.
-- Go to folder opens an absolute local directory path in the active pane.
-- Recursive search (substring, wildcard, extension), hidden files
-- Verified copies: temp file → fsync → CRC-32 re-read verify → atomic rename;
-  moves delete sources only after verification
-- Archives: browse/extract ZIP (incl. AES + ZipCrypto), TAR, TAR.GZ, 7z
-  (incl. AES-256 passwords); create ZIP (store/deflate, ZipCrypto passwords),
-  TAR.GZ, 7z; path-traversal, archive-bomb, symlink and budget protections
-- Checksums: SHA-256 / SHA-512 / CRC-32 (single + batch)
-- Text editor: line numbers, syntax highlighting, undo/redo, find/replace,
-  go-to-line, encoding detect/convert (UTF-8/16/32, Shift_JIS, GB18030, Big5,
-  EUC-JP, EUC-KR, windows-1251/1252), wrap toggle, font size, unsaved warning;
-  files > 8 MiB open read-only in a paged viewer
-- Hex editor: paged 16-byte rows, hex/ascii search, go-to offset, overwrite
-  editing with `.hexbak` backup and fsync
-- APK inspector: binary-XML manifest parser (pure Rust), permissions,
-  components, ABIs, signature entries, CRC integrity, certificates (v1/JAR via
-  platform CertificateFactory), SHA-256
-- Storage analysis (per-extension breakdown, largest files) and duplicate
-  finder (size → prefix → SHA-256 funnel)
-- SAF via ACTION_OPEN_DOCUMENT_TREE with persisted grants; MediaStore-backed
-  recents; file descriptors (`hashStreamFd`, `copyFdToFile`, `copyPathToFd`)
-  for content URIs — content URIs are never treated as paths
-- Themes: Light / Dark / True OLED (#000000) / System + 6 accent colors
-- Storage roots: internal storage, secondary volumes, added SAF trees,
-  bookmarks, recents
+- **Browser:** two independent, equal-width panes in portrait and landscape.
+  Switch to single-pane mode in settings. The shared header shows the active
+  path. Long-press a file for actions including A → B or B → A transfers.
+- **Navigation:** per-pane history and filters, bookmarks, storage overview,
+  search, directory comparisons and compact list or grid views. Natural sort
+  ignores surrounding spaces in the sort key, not in the actual filename.
+- **Files:** create, rename, batch rename, copy, move and delete, with a
+  recoverable Trash for supported internal storage. File operations guard
+  Android directories, links and backup sidecars. SAF uses user-selected trees;
+  content URIs are not treated as native paths.
+- **Archives:** browse ZIP, JAR, APK, TAR and GZ in a pane. The bounded
+  reader checks paths, links, entry counts, size and compression ratio.
+  Extract selected or all entries to a new folder. APK inspection is
+  read-only; no APK editing, signing or installation tools are included.
+- **Extract to…:** long-press a single local ZIP. Choose a new folder, or
+  extract directly into the current directory. A relative path follows the
+  selected pane; an absolute path must have an existing parent. Direct
+  extraction refuses existing top-level files and folders rather than merging.
+  Moving the source to Trash is optional, off by default and conditional on
+  successful extraction and source verification.
+- **Archive limits:** the app can create ZIP, TAR.GZ and 7z via the native
+  engine. The current viewer lists 7z but does not extract it. Encrypted ZIP
+  extraction is not supported in the app. Small ordinary ZIPs can be edited
+  as a separate copy, not in place.
+- **Editors:** format detection, line numbers, syntax highlighting, undo/redo,
+  find and replace, encoding and line-ending controls. Save an editable text
+  file through a verified .rbs snapshot. Large files use bounded previews.
+  The paged hex viewer limits editing to eligible binary files.
+- **Tools:** checksums, storage analysis, duplicate finder, file properties,
+  read-only APK metadata, media and document previews, text comparison and
+  SQLite browsing. Light, Dark, True OLED and System themes plus six additional
+  themes, 20 accents and configurable list density.
 
 ## Building
 
@@ -82,6 +74,10 @@ bash scripts/test-browser.sh
 bash scripts/build-apk.sh
 bash scripts/package-source.sh
 ```
+
+The Gradle project targets API 34. The separate Sketchware Pro project uses
+the same Java/XML sources with its own generated resources and API 36 target.
+The host checks run without an Android SDK and generate their own test inputs.
 
 The build script compiles the native ARM64 library from source and produces an
 unsigned APK. Sign separately with a private key outside this source tree.
