@@ -37,7 +37,7 @@ final class FileSafety {
         if (!file.isAbsolute() || !file.equals(file.getCanonicalFile())) {
             throw new IOException("Unsafe path or symbolic link.");
         }
-        if (inTrash(file.getPath())) throw new IOException("Use the Trash menu for these files.");
+        if (inTrash(file.getPath())) throw new IOException("Use the Recycle Bin for these files.");
         Path path = file.toPath();
         for (Path part : path) {
             if ("Android".equalsIgnoreCase(part.toString())) {
@@ -59,21 +59,32 @@ final class FileSafety {
         }
     }
 
+    interface Visitor {
+        void visit(File file, boolean directory) throws IOException;
+    }
+
     static void tree(File file, int depth) throws IOException {
+        tree(file, depth, null);
+    }
+
+    static void tree(File file, int depth, Visitor visitor) throws IOException {
         checked(file);
         if (depth > 64 || sidecar(file.getName())) {
             throw new IOException("Folder contains a backup or exceeds the safe depth. Select individual files.");
         }
         if (file.isDirectory()) {
+            if (visitor != null) visitor.visit(file, true);
             File[] children = file.listFiles();
             if (children == null) {
                 throw new IOException("Cannot read folder. Check permissions.");
             }
             for (File child : children) {
-                tree(child, depth + 1);
+                tree(child, depth + 1, visitor);
             }
         } else if (!file.isFile()) {
             throw new IOException("File not found or unsupported file type.");
+        } else if (visitor != null) {
+            visitor.visit(file, false);
         }
     }
 

@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:background="?android:attr/colorBackground"
-    android:paddingVertical="4dp">
+    android:paddingVertical="2dp">
 
     <ImageButton
         android:id="@+id/browser_back"

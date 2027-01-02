@@ -1,9 +1,11 @@
 package io.librefiles.app;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
@@ -25,6 +27,25 @@ final class TextDocument {
         this.encoding = encoding;
         this.ending = ending;
         this.bom = bom;
+    }
+
+    static final int SHARED_LIMIT = 1024 * 1024;
+
+    static TextDocument blank() {
+        return new TextDocument(null, "", "UTF-8", "LF", new byte[0]);
+    }
+
+    static TextDocument readShared(InputStream input, String name, SafeWrite.Cancel cancel) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            cancel.check();
+            if (out.size() + count > SHARED_LIMIT) throw new IOException("Open (SAF) supports up to 1 MiB.");
+            out.write(buffer, 0, count);
+        }
+        cancel.check();
+        return decode(name, out.toByteArray(), null, null);
     }
 
     static String preview(File file, String encoding) throws IOException {
@@ -56,7 +77,12 @@ final class TextDocument {
             }
         }
         SafeWrite.Revision rev = new SafeWrite.Revision(file, SafeWrite.hash(bytes), time, bytes.length);
-        FileFormat format = FileFormat.detect(file.getName(), null,
+        return decode(file.getName(), bytes, choice, rev);
+    }
+
+    private static TextDocument decode(String name, byte[] bytes, String choice, SafeWrite.Revision rev)
+            throws IOException {
+        FileFormat format = FileFormat.detect(name, null,
                 Arrays.copyOf(bytes, Math.min(FileFormat.SAMPLE, bytes.length)),
                 bytes.length > FileFormat.SAMPLE, false);
         if (AndroidXml.matches(bytes)) throw new IOException("Android XML is read-only.");

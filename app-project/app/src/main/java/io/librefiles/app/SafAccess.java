@@ -95,7 +95,7 @@ public final class SafAccess {
     }
 
     /** An added tree without a child ID refers to its granted root document. */
-    private static Uri directoryUri(String location) throws FileNotFoundException {
+    static Uri documentUri(String location) throws FileNotFoundException {
         Uri grant = tree(tokenOf(location));
         if (grant == null) {
             throw new FileNotFoundException("Missing folder grant");
@@ -208,7 +208,7 @@ public final class SafAccess {
 
     /** Create a directory; returns its encoded location. */
     public static String createDirectory(Context c, String parent, String name) throws FileNotFoundException {
-        Uri parentDoc = directoryUri(parent);
+        Uri parentDoc = documentUri(parent);
         checkDocumentWrite(parentDoc, name);
         try {
             Uri newDir = DocumentsContract.createDocument(c.getContentResolver(), parentDoc,
@@ -230,7 +230,7 @@ public final class SafAccess {
 
     /** Create an empty file; returns its encoded location. */
     public static String createFile(Context c, String parent, String name, String mime) throws FileNotFoundException {
-        Uri parentDoc = directoryUri(parent);
+        Uri parentDoc = documentUri(parent);
         checkDocumentWrite(parentDoc, name);
         try {
             Uri newDoc = DocumentsContract.createDocument(c.getContentResolver(), parentDoc, mime, name);

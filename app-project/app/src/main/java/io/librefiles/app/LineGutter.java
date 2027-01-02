@@ -36,7 +36,7 @@ public final class LineGutter extends View {
         body.setOnScrollChangeListener(new OnScrollChangeListener() {
             @Override
             public void onScrollChange(View v, int x, int y, int oldX, int oldY) {
-                invalidate();
+                if (y != oldY) postInvalidateOnAnimation();
             }
         });
         body.addOnLayoutChangeListener(new OnLayoutChangeListener() {
@@ -49,10 +49,23 @@ public final class LineGutter extends View {
         refresh();
     }
 
+    void setInk(int color) {
+        paint.setColor(color);
+        invalidate();
+    }
+
     void refresh() {
         anchor = 0;
         index.reset(body.getText());
         resize();
+    }
+
+    void replace(int start, int removed, int added) {
+        int previous = index.count();
+        anchor = 0;
+        index.replace(body.getText(), start, removed, added);
+        if (previous != index.count()) resize();
+        else invalidate();
     }
 
     void resize() {

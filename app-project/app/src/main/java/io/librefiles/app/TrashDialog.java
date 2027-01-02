@@ -4,8 +4,14 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Environment;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.util.List;
 
 final class TrashDialog {
@@ -19,11 +25,71 @@ final class TrashDialog {
         settings = host.getSharedPreferences("trash", 0);
     }
 
-    void stage(final List<String> paths) {
+    void confirmDelete(final List<String> paths) {
+        final class Preview {
+            DeletePlan plan;
+        }
+        final Preview preview = new Preview();
+        Ops.runSafe(host, host.getString(R.string.delete_checking), new Ops.SafeJob() {
+            @Override
+            public void run(SafeArchive.Progress progress) throws Exception {
+                preview.plan = store.inspect(paths, progress);
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                showDelete(preview.plan);
+            }
+        }, null);
+    }
+
+    private void showDelete(final DeletePlan plan) {
+        View content = host.getLayoutInflater().inflate(R.layout.dialog_delete, null);
+        String target = plan.paths.size() == 1
+                ? host.getString(R.string.delete_target, new File(plan.paths.get(0)).getName())
+                : host.getString(R.string.delete_targets, plan.paths.size());
+        ((TextView) content.findViewById(R.id.delete_target)).setText(target);
+        ((TextView) content.findViewById(R.id.delete_bytes)).setText(Ops.human(plan.bytes));
+        ((TextView) content.findViewById(R.id.delete_files)).setText(Long.toString(plan.files));
+        ((TextView) content.findViewById(R.id.delete_folders)).setText(Long.toString(plan.folders));
+        final CheckBox recycle = content.findViewById(R.id.delete_recycle);
+        final View warning = content.findViewById(R.id.delete_warning);
+        AlertDialog dialog = new AlertDialog.Builder(host)
+                .setTitle(R.string.delete)
+                .setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.move, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (recycle.isChecked()) {
+                            host.finishSelection();
+                            stage(plan.paths, plan);
+                        } else {
+                            host.confirmPermanentDelete(plan.paths, plan);
+                        }
+                    }
+                })
+                .show();
+        final Button action = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        recycle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton button, boolean checked) {
+                warning.setVisibility(checked ? View.GONE : View.VISIBLE);
+                action.setText(checked ? R.string.move : R.string.delete_continue);
+            }
+        });
+    }
+
+    void stage(List<String> paths) {
+        stage(paths, null);
+    }
+
+    private void stage(final List<String> paths, final DeletePlan plan) {
         Ops.runSafe(host, host.getString(R.string.trash_moving), new Ops.SafeJob() {
             @Override
             public void run(SafeArchive.Progress progress) throws Exception {
-                store.stage(paths, progress);
+                if (plan == null) store.stage(paths, progress);
+                else store.stage(plan, progress);
             }
         }, new Runnable() {
             @Override

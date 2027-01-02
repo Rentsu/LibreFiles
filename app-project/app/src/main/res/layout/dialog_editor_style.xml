@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="8dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/style_size"
+            android:text="@string/ed_font"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="15sp" />
+
+        <Spinner
+            android:id="@+id/style_size"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target" />
+
+        <CheckBox
+            android:id="@+id/style_mono"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/ed_mono"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+
+        <CheckBox
+            android:id="@+id/style_numbers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/ed_numbers"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+
+        <CheckBox
+            android:id="@+id/style_highlight"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/ed_active_line"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+
+        <CheckBox
+            android:id="@+id/style_colors"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/ed_color_previews"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>

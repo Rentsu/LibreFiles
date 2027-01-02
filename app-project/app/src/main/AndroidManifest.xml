@@ -45,6 +45,12 @@
         <activity android:name=".DuplicatesActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
 
+        <activity android:name=".VideoActivity"
+            android:theme="@style/Theme.LibreFiles.Video"
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+
         <provider android:name=".LibreFilesProvider"
             android:authorities="io.librefiles.app.files"
             android:exported="false"

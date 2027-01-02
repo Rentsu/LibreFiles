@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — file previews and editor
+
+- Add optional image and video thumbnails for both panes and layouts.
+- Improve editor scrolling and cursor handling, add syntax palettes and
+  CSS color previews, and size the offline HTML preview to the viewport.
+- Add the local video player and picture-in-picture support.
+- Show a file and folder summary before deletion; recheck the selection
+  before moving it to Trash. Add host regression checks for the viewers.
+
 ## Unreleased — dual-pane browser and safe extraction
 
 - Sync the Android Java/XML source with the Sketchware ARM64 project. Keep

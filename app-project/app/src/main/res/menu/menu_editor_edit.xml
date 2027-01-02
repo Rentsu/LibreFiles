@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/ed_undo_menu"
+        android:title="@string/ed_undo"
+        android:icon="@drawable/ic_ed_undo" />
+    <item
+        android:id="@+id/ed_redo_menu"
+        android:title="@string/ed_redo"
+        android:icon="@drawable/ic_ed_redo" />
+    <item
+        android:id="@+id/ed_select"
+        android:title="@string/ed_select"
+        android:icon="@drawable/ic_selection_all" />
+    <item
+        android:id="@+id/ed_paste"
+        android:title="@string/ed_paste"
+        android:icon="@drawable/ic_ed_paste" />
+    <item
+        android:id="@+id/ed_color"
+        android:title="@string/ed_color_label"
+        android:icon="@drawable/ic_picture" />
+    <item
+        android:id="@+id/ed_time"
+        android:title="@string/ed_time" />
+    <item
+        android:id="@+id/ed_increase"
+        android:title="@string/ed_increase"
+        android:icon="@drawable/ic_forward" />
+    <item
+        android:id="@+id/ed_decrease"
+        android:title="@string/ed_decrease"
+        android:icon="@drawable/ic_back" />
+    <item
+        android:id="@+id/ed_keyboard"
+        android:title="@string/ed_keyboard" />
+    <item
+        android:id="@+id/ed_format"
+        android:title="@string/ed_format_code"
+        android:icon="@drawable/ic_tool" />
+    <item
+        android:id="@+id/ed_indent"
+        android:title="@string/ed_indent_label"
+        android:checkable="true" />
+    <item
+        android:id="@+id/ed_symbols_toggle"
+        android:title="@string/ed_symbols_toggle"
+        android:checkable="true" />
+</menu>

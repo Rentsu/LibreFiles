@@ -54,7 +54,9 @@ public final class Util {
                 return "text/html";
             case "css":
                 return "text/css";
-            case "js": case "json":
+            case "js": case "mjs": case "cjs":
+                return "text/javascript";
+            case "json":
                 return "application/json";
             case "xml":
                 return "text/xml";

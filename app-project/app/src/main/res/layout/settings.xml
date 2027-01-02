@@ -47,6 +47,19 @@
             style="@style/SettingsSection"
             android:text="@string/file_display" />
 
+        <Switch
+            android:id="@+id/show_thumbnails"
+            style="@style/SettingsToggle"
+            android:text="@string/show_thumbnails" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="@string/thumbnail_description"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="14sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

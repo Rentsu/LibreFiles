@@ -69,6 +69,14 @@ public final class Prefs {
         prefs(c).edit().putBoolean("show_hidden", v).apply();
     }
 
+    static boolean showThumbnails(Context c) {
+        return prefs(c).getBoolean("show_thumbnails", false);
+    }
+
+    static void setShowThumbnails(Context c, boolean enabled) {
+        prefs(c).edit().putBoolean("show_thumbnails", enabled).apply();
+    }
+
     public static boolean dualPane(Context c) {
         return prefs(c).getBoolean("dual_pane", c.getResources().getBoolean(R.bool.dual_pane_default));
     }
@@ -114,7 +122,7 @@ public final class Prefs {
     }
 
     public static boolean editorWrap(Context c) {
-        return prefs(c).getBoolean("editor_wrap", true);
+        return prefs(c).getBoolean("editor_wrap", false);
     }
 
     public static void setEditorWrap(Context c, boolean v) {
@@ -134,7 +142,7 @@ public final class Prefs {
     }
 
     static int listFont(Context c) {
-        return Math.max(0, Math.min(3, prefs(c).getInt("list_font", 1)));
+        return Math.max(0, Math.min(3, prefs(c).getInt("list_font", 0)));
     }
 
     static void setListOption(Context c, boolean font, int value) {

@@ -1,48 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/ed_save"
-        android:title="@string/save" />
-    <item
-        android:id="@+id/ed_save_as"
-        android:title="@string/save_as" />
+        android:id="@+id/ed_search"
+        android:title="@string/ed_search"
+        android:icon="@drawable/ic_ed_find" />
     <item
         android:id="@+id/ed_replace_mode"
         android:title="@string/replace" />
     <item
+        android:id="@+id/ed_preview_action"
+        android:title="@string/ed_preview"
+        android:icon="@drawable/ic_ed_play" />
+    <item
+        android:id="@+id/ed_code_app"
+        android:title="@string/ed_code_app"
+        android:icon="@drawable/ic_selection_open_with" />
+    <item
+        android:id="@+id/ed_share"
+        android:title="@string/share"
+        android:icon="@drawable/ic_selection_share" />
+    <item
         android:id="@+id/ed_goto"
-        android:title="@string/go_to_line" />
+        android:title="@string/go_to_line"
+        android:icon="@drawable/ic_forward" />
+    <item
+        android:id="@+id/ed_syntax"
+        android:title="@string/ed_syntax"
+        android:icon="@drawable/ic_selection_rename" />
     <item
         android:id="@+id/ed_encoding"
-        android:title="@string/ed_reopen" />
+        android:title="@string/encoding"
+        android:icon="@drawable/ic_file" />
     <item
-        android:id="@+id/ed_convert"
-        android:title="@string/ed_convert_output"
-        android:showAsAction="never" />
+        android:id="@+id/ed_visual"
+        android:title="@string/ed_visual"
+        android:icon="@drawable/ic_tool" />
     <item
-        android:id="@+id/ed_percent"
-        android:title="@string/ed_percent_label"
-        android:showAsAction="never" />
+        android:id="@+id/ed_stats"
+        android:title="@string/ed_stats"
+        android:icon="@drawable/ic_selection_properties" />
     <item
-        android:id="@+id/ed_byte_offset"
-        android:title="@string/ed_byte_label"
-        android:showAsAction="never" />
+        android:id="@+id/ed_print"
+        android:title="@string/ed_print" />
     <item
-        android:id="@+id/ed_color"
-        android:title="@string/ed_color_label"
-        android:showAsAction="never" />
-    <item
-        android:id="@+id/ed_indent"
-        android:title="@string/ed_indent_label"
-        android:checkable="true"
-        android:showAsAction="never" />
+        android:id="@+id/ed_mini"
+        android:title="@string/ed_mini"
+        android:checkable="true" />
     <item
         android:id="@+id/ed_wrap"
         android:title="@string/ed_toggle_wrap"
         android:checkable="true" />
     <item
-        android:id="@+id/ed_font"
-        android:title="@string/ed_font" />
+        android:id="@+id/ed_lock"
+        android:title="@string/ed_lock"
+        android:checkable="true" />
+    <item
+        android:id="@+id/ed_percent"
+        android:title="@string/ed_percent_label" />
+    <item
+        android:id="@+id/ed_byte_offset"
+        android:title="@string/ed_byte_label" />
     <item
         android:id="@+id/ed_hex"
         android:title="@string/safe_hex" />

@@ -59,7 +59,7 @@ final class TrashStore {
         Path path = FileSafety.checked(new File(name)).toPath();
         if (!path.startsWith(root) || path.equals(root) || path.startsWith(root.resolve(".trash"))
                 || FileSafety.sidecar(path.getFileName().toString())) {
-            throw new IOException("Trash only supports ordinary files and folders on internal storage.");
+            throw new IOException("The Recycle Bin only supports ordinary files and folders on internal storage.");
         }
         return path;
     }
@@ -71,19 +71,42 @@ final class TrashStore {
         return bin.resolve(id);
     }
 
-    synchronized int stage(List<String> paths, SafeArchive.Progress progress) throws IOException {
+    private Set<Path> sources(List<String> paths, SafeArchive.Progress progress) throws IOException {
         Set<Path> sources = new HashSet<>();
         for (String name : paths) {
             progress.check();
             Path path = original(name);
             if (!sources.add(path)) throw new IOException("Repeated file.");
-            FileSafety.tree(path.toFile(), 0);
         }
         for (Path path : sources) {
             for (Path parent = path.getParent(); parent != null; parent = parent.getParent()) {
                 if (sources.contains(parent)) throw new IOException("Select only the parent folder.");
             }
         }
+        return sources;
+    }
+
+    DeletePlan inspect(List<String> paths, SafeArchive.Progress progress) throws IOException {
+        sources(paths, progress);
+        return DeletePlan.inspect(paths, progress);
+    }
+
+    synchronized int stage(List<String> paths, SafeArchive.Progress progress) throws IOException {
+        Set<Path> sources = sources(paths, progress);
+        for (Path path : sources) {
+            progress.check();
+            FileSafety.tree(path.toFile(), 0);
+        }
+        return moveToBin(sources, progress);
+    }
+
+    synchronized int stage(DeletePlan plan, SafeArchive.Progress progress) throws IOException {
+        Set<Path> sources = sources(plan.paths, progress);
+        plan.verify(progress);
+        return moveToBin(sources, progress);
+    }
+
+    private int moveToBin(Set<Path> sources, SafeArchive.Progress progress) throws IOException {
         directory(index);
         directory(bin.getParent());
         directory(bin);

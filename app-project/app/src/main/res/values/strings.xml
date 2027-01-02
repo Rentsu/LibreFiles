@@ -103,6 +103,8 @@
     <string name="accent">Accent</string>
     <string name="verify_copies">Verify copies (slower, safer)</string>
     <string name="show_hidden">Show hidden files</string>
+    <string name="show_thumbnails">Show thumbnails</string>
+    <string name="thumbnail_description">Preview images and videos</string>
     <string name="about">About</string>
     <string name="about_text">LibreFiles %1$s\nFree and open file manager.\nRust engine + native Android UI.\nMIT licensed, no ads, no trackers, no network.</string>
     <string name="storage_analysis">Storage analysis</string>
@@ -132,19 +134,27 @@
     <string name="no_v1_certs">No v1 (JAR) signatures found</string>
     <string name="cert_error">Certificate parsing failed: </string>
     <string name="copy">Copy</string>
-    <string name="trash">Trash</string>
-    <string name="trash_move">Move to Trash</string>
-    <string name="trash_moving">Moving to Trash…</string>
-    <string name="trash_moved">Moved to Trash. Tap an item in Trash to restore it.</string>
+    <string name="trash">Recycle Bin</string>
+    <string name="trash_move">Move to Recycle Bin</string>
+    <string name="trash_moving">Moving to Recycle Bin…</string>
+    <string name="trash_moved">Moved to Recycle Bin. Tap an item in Recycle Bin to restore it.</string>
     <string name="trash_delete_permanent">Delete permanently…</string>
-    <string name="trash_empty">Trash is empty.</string>
+    <string name="trash_empty">Recycle Bin is empty.</string>
     <string name="trash_restore">Restoring…</string>
     <string name="trash_restored">Restored to the original location.</string>
-    <string name="trash_clear">Empty Trash</string>
+    <string name="trash_clear">Empty Recycle Bin</string>
     <string name="trash_clear_message">Permanently delete all %1$d listed items?</string>
     <string name="trash_policy">Auto-cleanup</string>
-    <string name="trash_retention">Delete expired items when opening Trash</string>
+    <string name="trash_retention">Delete expired items when opening Recycle Bin</string>
     <string name="delete">Delete</string>
+    <string name="delete_checking">Checking selected items…</string>
+    <string name="delete_target">Selected: %1$s</string>
+    <string name="delete_targets">Selected items: %1$d</string>
+    <string name="delete_files">File count</string>
+    <string name="delete_folders">Folder count</string>
+    <string name="delete_continue">Continue</string>
+    <string name="delete_warning">Permanent deletion skips the Recycle Bin. You will be asked to confirm.</string>
+    <string name="delete_final">Delete permanently</string>
     <string name="rename_n">Rename</string>
     <string name="save">Save</string>
     <string name="transfer_skipped">Some files were skipped. Check both folders before retrying.</string>
@@ -385,12 +395,12 @@ After: %3$s</string>
     <string name="ed_cursor_position">Line %1$d · Byte %2$d</string>
     <string name="quick_archive">Archive selected files</string>
     <string name="quick_rename">Rename selected files</string>
-    <string name="quick_trash">Move selected files to Trash</string>
+    <string name="quick_trash">Delete selected items</string>
     <string name="dup_choose_keep">Keep one file</string>
     <string name="dup_keep_review">Keep this file:
 %1$s
 
-Move the other %2$d copies to Trash?</string>
+Move the other %2$d copies to Recycle Bin?</string>
     <string name="dup_stale">The duplicate group changed. Scan again before moving files.</string>
     <string name="dup_large">Large files</string>
     <string name="diff_previous">Previous change</string>
@@ -420,7 +430,7 @@ Move the other %2$d copies to Trash?</string>
     <string name="gallery_preview">Image preview</string>
     <string name="gallery_original">Original</string>
     <string name="gallery_open_external">Open with another app</string>
-    <string name="gallery_take_trash">Move original to Trash?</string>
+    <string name="gallery_take_trash">Move original to Recycle Bin?</string>
     <string name="gallery_animated">Animated image · read-only</string>
     <string name="queue_copy">Queue copy to other pane</string>
     <string name="queue_added">Added %1$d files to Tasks.</string>
@@ -455,9 +465,9 @@ Move the other %2$d copies to Trash?</string>
     <string name="media_video">Video</string>
     <string name="byte_space">Space</string>
     <string name="byte_backspace">Backspace</string>
-    <string name="cipher_stage">Move originals to Trash after verification (internal storage only). Trash may auto-clean.</string>
+    <string name="cipher_stage">Move originals to Recycle Bin after verification (internal storage only). Recycle Bin may auto-clean.</string>
     <string name="cipher_encrypt">Encrypt (AES-256)</string>
-    <string name="cipher_staged">Verified %1$d copies. Originals moved to Trash.</string>
+    <string name="cipher_staged">Verified %1$d copies. Originals moved to Recycle Bin.</string>
     <string name="byte_digit_0">0</string>
     <string name="byte_digit_1">1</string>
     <string name="byte_digit_2">2</string>
@@ -500,10 +510,10 @@ Move the other %2$d copies to Trash?</string>
     <string name="extract_manual">New folder or path</string>
     <string name="extract_path_hint">Folder name or absolute path</string>
     <string name="extract_other">Use other pane (%1$s)</string>
-    <string name="extract_trash">Move ZIP to Trash after extraction</string>
+    <string name="extract_trash">Delete ZIP after extraction (move to Recycle Bin)</string>
     <string name="extract_preview">Destination: %1$s</string>
     <string name="extract_path_error">Enter a valid new folder or absolute path.</string>
     <string name="extract_exists">This folder already exists. Choose another name.</string>
-    <string name="extract_trash_done">Original ZIP moved to Trash.</string>
-    <string name="extract_trash_failed">The ZIP could not be moved to Trash. Check the original location.</string>
+    <string name="extract_trash_done">Original ZIP moved to Recycle Bin.</string>
+    <string name="extract_trash_failed">The ZIP could not be moved to Recycle Bin. Check the original location.</string>
 </resources>

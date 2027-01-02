@@ -2,6 +2,7 @@ package io.librefiles.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.text.Editable;
@@ -15,7 +16,6 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Locale;
 
 final class LocalPreview {
     private final Activity host;
@@ -23,6 +23,7 @@ final class LocalPreview {
     private final FileFormat type;
     private Typeface font;
     private CharSequence text;
+    private boolean html;
 
     private LocalPreview(Activity host, File file, FileFormat type) {
         this.host = host;
@@ -64,13 +65,11 @@ final class LocalPreview {
                     if (file.length() > 16 * 1024 * 1024) throw new IOException("Font exceeds 16 MiB.");
                     font = Typeface.createFromFile(file);
                 } else {
-                    String content = PreviewText.load(file, type.encoding);
-                    String name = file.getName().toLowerCase(Locale.ROOT);
-                    if (name.endsWith(".md") || name.endsWith(".markdown")) {
-                        content = PreviewText.markdown(content);
-                    }
-                    // No WebView, script execution, network requests or clickable links.
-                    text = Html.fromHtml(content, Html.FROM_HTML_MODE_LEGACY, null, null);
+                    SourceAction.Kind kind = SourceAction.detect(file.getName(), "");
+                    String content = PreviewText.load(file, type.encoding, kind);
+                    html = kind == SourceAction.Kind.HTML;
+                    text = html ? content : Html.fromHtml(PreviewText.markdown(content),
+                            Html.FROM_HTML_MODE_LEGACY, null, null);
                 }
                 progress.check();
             }
@@ -83,6 +82,16 @@ final class LocalPreview {
     }
 
     private void showContent() {
+        if (html) {
+            EditorPreview.show(host, file.getName(), SourceAction.Kind.HTML, text,
+                    new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            openSource();
+                        }
+                    });
+            return;
+        }
         View view = host.getLayoutInflater().inflate(R.layout.dialog_local_preview, null);
         TextView status = view.findViewById(R.id.preview_status);
         TextView body = view.findViewById(R.id.preview_text);
@@ -98,13 +107,17 @@ final class LocalPreview {
             source.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     preview.dismiss();
-                    host.startActivity(new Intent(host, TextEditorActivity.class)
-                            .putExtra("path", file.getPath()).putExtra("format", type.label)
-                            .putExtra("readonly", type.readOnly));
+                    openSource();
                 }
             });
         }
         show(preview);
+    }
+
+    private void openSource() {
+        host.startActivity(new Intent(host, TextEditorActivity.class)
+                .putExtra("path", file.getPath()).putExtra("format", type.label)
+                .putExtra("readonly", type.readOnly));
     }
 
     private void setupFont(View view, final TextView body) {

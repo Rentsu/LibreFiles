@@ -43,6 +43,7 @@ public class MainActivity extends Activity implements PaneView.Listener {
     private TextView pasteBar;
     private PaneView activePane;
     private BrowserChrome chrome;
+    private FileThumbnails thumbnails;
     private boolean storageAccess;
     private String activeTheme;
     private int activeAccent;
@@ -238,8 +239,7 @@ public class MainActivity extends Activity implements PaneView.Listener {
             recreate();
             return;
         }
-        paneA.refreshDisplay();
-        paneB.refreshDisplay();
+        refreshFileDisplay();
         updateBrowserChrome();
         boolean granted = hasStorageAccess();
         if (storageAccess != granted || refreshAfterTool) {
@@ -247,6 +247,28 @@ public class MainActivity extends Activity implements PaneView.Listener {
             refreshAfterTool = false;
             refreshPanes();
         }
+    }
+
+    private void refreshFileDisplay() {
+        if (Prefs.showThumbnails(this)) {
+            if (thumbnails == null) thumbnails = new FileThumbnails(getApplicationContext());
+        } else {
+            stopThumbnails();
+        }
+        paneA.refreshDisplay(thumbnails);
+        paneB.refreshDisplay(thumbnails);
+    }
+
+    @Override
+    protected void onStop() {
+        stopThumbnails();
+        super.onStop();
+    }
+
+    private void stopThumbnails() {
+        if (thumbnails == null) return;
+        thumbnails.close();
+        thumbnails = null;
     }
 
     @Override
@@ -443,6 +465,11 @@ public class MainActivity extends Activity implements PaneView.Listener {
             requestStorage();
         } else if (id == R.id.drawer_add_storage) {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), ADD_STORAGE);
+        } else if (id == R.id.drawer_editor) {
+            refreshAfterTool = true;
+            String directory = pane.isShowingSearch() ? pane.searchRoot() : pane.cwd();
+            startActivity(new Intent(this, TextEditorActivity.class)
+                    .putExtra("untitled", true).putExtra("directory", directory));
         } else if (id == R.id.drawer_trash) {
             trash.show();
         } else if (id == R.id.drawer_tasks) {
@@ -843,10 +870,9 @@ public class MainActivity extends Activity implements PaneView.Listener {
                 finishSelection();
             }
         } else if (id == R.id.action_delete) {
-            finishSelection();
-            trash.stage(sel);
+            trash.confirmDelete(sel);
         } else if (id == R.id.action_delete_permanent) {
-            confirmDelete(sel);
+            confirmPermanentDelete(sel, null);
         } else if (id == R.id.action_rename) {
             if (sel.size() == 1) {
                 renameDialog(sel.get(0));
@@ -902,23 +928,23 @@ public class MainActivity extends Activity implements PaneView.Listener {
         }
     }
 
-    private void confirmDelete(final ArrayList<String> sel) {
+    void confirmPermanentDelete(final List<String> sel, final DeletePlan plan) {
         boolean backup = sel.size() == 1 && FileSafety.sidecar(sel.get(0));
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_title)
                 .setMessage(backup ? getString(R.string.safe_delete_backup, new File(sel.get(0)).getName())
                         : getResources().getQuantityString(R.plurals.delete_confirm, sel.size(), sel.size()))
-                .setPositiveButton(R.string.delete, new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton(R.string.delete_final, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
-                        deleteNow(sel);
+                        deleteNow(sel, plan);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void deleteNow(final ArrayList<String> sel) {
+    private void deleteNow(final List<String> sel, final DeletePlan plan) {
         for (String path : sel) {
             if (!path.startsWith("/")) {
                 toast(R.string.unsupported_location);
@@ -935,7 +961,8 @@ public class MainActivity extends Activity implements PaneView.Listener {
                     java.nio.file.Files.delete(backup.toPath());
                     return;
                 }
-                FileSafety.trees(sel);
+                if (plan == null) FileSafety.trees(sel);
+                else plan.verify(SafeArchive.QUIET);
                 int r = NativeEngine.deleteFiles(sel.toArray(new String[0]), token,
                         progressForCurrentPane());
                 if (r == -2) {
@@ -948,8 +975,12 @@ public class MainActivity extends Activity implements PaneView.Listener {
         }, new Runnable() {
             @Override
             public void run() {
-                paneA.refreshData();
-                paneB.refreshData();
+                refreshPanes();
+            }
+        }, new Runnable() {
+            @Override
+            public void run() {
+                refreshPanes();
             }
         });
     }
@@ -1157,11 +1188,22 @@ public class MainActivity extends Activity implements PaneView.Listener {
                 .show();
     }
 
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        updateBrowserChrome();
+        invalidateOptionsMenu();
+    }
+
     // ---------------- options menu ----------------
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_main, menu);
+        if (chrome == null || !chrome.hasWideHeader()) {
+            menu.findItem(R.id.menu_filter).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+            menu.findItem(R.id.menu_sort).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        }
         return true;
     }
 
@@ -1189,6 +1231,7 @@ public class MainActivity extends Activity implements PaneView.Listener {
                 .setTitle(paneA.hasComparison() ? R.string.compare_clear : R.string.compare_folders);
         menu.findItem(R.id.menu_dual).setChecked(Prefs.dualPane(this));
         menu.findItem(R.id.menu_grid).setChecked(Prefs.gridMode(this));
+        menu.findItem(R.id.menu_thumbnails).setChecked(Prefs.showThumbnails(this));
         menu.findItem(R.id.menu_hidden).setChecked(Prefs.showHidden(this));
         return true;
     }
@@ -1196,6 +1239,12 @@ public class MainActivity extends Activity implements PaneView.Listener {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.menu_thumbnails) {
+            Prefs.setShowThumbnails(this, !Prefs.showThumbnails(this));
+            refreshFileDisplay();
+            invalidateOptionsMenu();
+            return true;
+        }
         finishSelection();
         if (id == android.R.id.home) {
             focusedPane().clearFocus();

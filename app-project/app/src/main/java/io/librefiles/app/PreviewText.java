@@ -2,21 +2,31 @@ package io.librefiles.app;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Locale;
 
 final class PreviewText {
     static boolean supported(File file, FileFormat type) {
         if ("PDF".equals(type.label) || "SQLite".equals(type.label) || "Font".equals(type.label)) return true;
-        if (type.category != FileFormat.Category.TEXT || type.encoding == null || type.readOnly) return false;
-        String name = file.getName().toLowerCase(Locale.ROOT);
-        return name.endsWith(".md") || name.endsWith(".markdown")
-                || name.endsWith(".html") || name.endsWith(".htm");
+        if (type.category != FileFormat.Category.TEXT || type.encoding == null || "AXML".equals(type.encoding)) {
+            return false;
+        }
+        SourceAction.Kind kind = SourceAction.detect(file.getName(), "");
+        return kind == SourceAction.Kind.HTML || (kind == SourceAction.Kind.MARKDOWN && !type.readOnly);
+    }
+
+    static int limit(SourceAction.Kind kind) {
+        return kind == SourceAction.Kind.HTML ? 1024 * 1024 : 256 * 1024;
     }
 
     static String load(File file, String encoding) throws IOException {
-        if (file.length() > 256 * 1024) throw new IOException("Preview limited to 256 KiB.");
+        return load(file, encoding, SourceAction.Kind.NONE);
+    }
+
+    static String load(File file, String encoding, SourceAction.Kind kind) throws IOException {
+        int limit = limit(kind);
+        String error = "Preview limited to " + limit / 1024 + " KiB.";
+        if (file.length() > limit) throw new IOException(error);
         TextDocument doc = TextDocument.load(file, encoding);
-        if (doc.revision.size > 256 * 1024) throw new IOException("Preview limited to 256 KiB.");
+        if (doc.revision.size > limit) throw new IOException(error);
         return doc.text;
     }
 

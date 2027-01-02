@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/video_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/video_canvas">
+
+    <VideoView
+        android:id="@+id/video_surface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:id="@+id/video_tap"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/video_hide_controls" />
+
+    <LinearLayout
+        android:id="@+id/video_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="4dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp"
+        android:background="@drawable/video_top_shade">
+
+        <ImageButton
+            android:id="@+id/video_back"
+            style="@style/VideoControl"
+            android:src="@drawable/ic_back"
+            android:contentDescription="@string/back" />
+
+        <TextView
+            android:id="@+id/video_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:textColor="@color/video_ink"
+            android:textSize="15sp" />
+
+        <ImageButton
+            android:id="@+id/video_cast"
+            style="@style/VideoControl"
+            android:src="@drawable/ic_vid_cast"
+            android:contentDescription="@string/video_cast" />
+
+        <ImageButton
+            android:id="@+id/video_pip"
+            style="@style/VideoControl"
+            android:src="@drawable/ic_vid_pip"
+            android:contentDescription="@string/video_pip" />
+
+        <ImageButton
+            android:id="@+id/video_more"
+            style="@style/VideoControl"
+            android:src="@drawable/ic_selection_more"
+            android:contentDescription="@string/video_options" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/video_lock"
+        style="@style/VideoSide"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="12dp"
+        android:src="@drawable/ic_vid_unlock"
+        android:contentDescription="@string/video_lock" />
+
+    <ImageButton
+        android:id="@+id/video_rotate"
+        style="@style/VideoSide"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="12dp"
+        android:src="@drawable/ic_vid_rotate"
+        android:contentDescription="@string/video_rotate" />
+
+    <ProgressBar
+        android:id="@+id/video_loading"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/video_accent"
+        android:contentDescription="@string/opening" />
+
+    <LinearLayout
+        android:id="@+id/video_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="10dp"
+        android:background="@drawable/video_bottom_shade">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/video_elapsed"
+                style="@style/VideoTime"
+                android:text="@string/video_zero_time" />
+
+            <SeekBar
+                android:id="@+id/video_seek"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/touch_target"
+                android:layout_weight="1"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:minHeight="4dp"
+                android:maxHeight="4dp"
+                android:progressTint="@color/video_accent"
+                android:progressBackgroundTint="@color/video_track"
+                android:thumbTint="@color/video_accent"
+                android:contentDescription="@string/media_seek"
+                android:enabled="false" />
+
+            <TextView
+                android:id="@+id/video_duration"
+                style="@style/VideoTime"
+                android:text="@string/video_unknown_time" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageButton
+                android:id="@+id/video_previous"
+                style="@style/VideoControl"
+                android:layout_weight="1"
+                android:src="@drawable/ic_vid_skip"
+                android:contentDescription="@string/video_previous" />
+
+            <ImageButton
+                android:id="@+id/video_rewind"
+                style="@style/VideoControl"
+                android:layout_weight="1"
+                android:src="@drawable/ic_vid_back_ten"
+                android:contentDescription="@string/video_back_ten" />
+
+            <ImageButton
+                android:id="@+id/video_play"
+                android:layout_width="64dp"
+                android:layout_height="56dp"
+                android:background="@drawable/video_primary"
+                android:scaleType="center"
+                android:src="@drawable/ic_vid_play"
+                android:contentDescription="@string/media_play" />
+
+            <ImageButton
+                android:id="@+id/video_forward"
+                style="@style/VideoControl"
+                android:layout_weight="1"
+                android:src="@drawable/ic_vid_forward_fifteen"
+                android:contentDescription="@string/video_forward_fifteen" />
+
+            <ImageButton
+                android:id="@+id/video_next"
+                style="@style/VideoControl"
+                android:layout_weight="1"
+                android:rotation="180"
+                android:src="@drawable/ic_vid_skip"
+                android:contentDescription="@string/video_next" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

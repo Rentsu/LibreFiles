@@ -6,7 +6,7 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:paddingHorizontal="@dimen/file_row_inset"
-    android:paddingVertical="4dp"
+    android:paddingVertical="@dimen/file_row_vertical_inset"
     android:background="@drawable/row_bg">
 
     <FrameLayout
@@ -17,9 +17,17 @@
             android:id="@+id/row_tile"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="3dp"
+            android:padding="2dp"
             android:tint="?android:attr/textColorPrimary"
             android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/row_preview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
 
         <ImageView
             android:id="@+id/row_check"
@@ -47,16 +55,18 @@
             android:layout_height="wrap_content"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="@dimen/file_label_size"
-            android:maxLines="2"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
-            android:ellipsize="end" />
+            android:ellipsize="middle" />
 
         <TextView
             android:id="@+id/row_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:textSize="@dimen/file_meta_size"
+            android:includeFontPadding="false"
             android:textColor="?android:attr/textColorSecondary"
             android:maxLines="1"
             android:ellipsize="end" />

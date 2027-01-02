@@ -62,10 +62,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="@dimen/pane_inset"
-        android:paddingVertical="4dp"
+        android:paddingVertical="3dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textSize="13sp"
+        android:textSize="@dimen/file_meta_size"
         android:textColor="?android:attr/textColorSecondary"
         android:accessibilityLiveRegion="polite" />
 </merge>

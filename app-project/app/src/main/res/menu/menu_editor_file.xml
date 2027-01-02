@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/ed_new"
+        android:title="@string/ed_new"
+        android:icon="@drawable/ic_create" />
+    <item
+        android:id="@+id/ed_open"
+        android:title="@string/ed_open"
+        android:icon="@drawable/ic_folder" />
+    <item
+        android:id="@+id/ed_saf"
+        android:title="@string/ed_saf"
+        android:icon="@drawable/ic_file" />
+    <item
+        android:id="@+id/ed_save"
+        android:title="@string/save"
+        android:icon="@drawable/ic_ed_save" />
+    <item
+        android:id="@+id/ed_save_as"
+        android:title="@string/save_as"
+        android:icon="@drawable/ic_selection_copy" />
+    <item
+        android:id="@+id/ed_reload"
+        android:title="@string/ed_reload"
+        android:icon="@drawable/ic_switch" />
+    <item
+        android:id="@+id/ed_exit"
+        android:title="@string/ed_exit"
+        android:icon="@drawable/ic_close" />
+</menu>

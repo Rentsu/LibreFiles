@@ -43,7 +43,7 @@ final class BrowserChrome {
                 R.id.quick_trash, R.id.quick_more,
                 R.id.drawer_dashboard, R.id.drawer_internal, R.id.drawer_locations, R.id.drawer_add_storage,
                 R.id.drawer_access, R.id.drawer_analysis, R.id.drawer_duplicates,
-                R.id.drawer_trash, R.id.drawer_tasks, R.id.drawer_settings
+                R.id.drawer_editor, R.id.drawer_trash, R.id.drawer_tasks, R.id.drawer_settings
         };
         for (int id : controls) {
             host.findViewById(id).setOnClickListener(commands);
@@ -61,7 +61,7 @@ final class BrowserChrome {
             @Override
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
                     int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                int width = Math.min(Icons.dp(v.getContext(), 344), (right - left) * 86 / 100);
+                int width = Math.min(Icons.dp(v.getContext(), 320), (right - left) * 82 / 100);
                 if (width > 0 && width != panel.getLayoutParams().width) {
                     panel.getLayoutParams().width = width;
                     panel.requestLayout();
@@ -103,13 +103,17 @@ final class BrowserChrome {
         });
     }
 
+    boolean hasWideHeader() {
+        return host.getResources().getConfiguration().screenWidthDp >= 600;
+    }
+
     void render(PaneView pane, boolean dual, boolean selecting, boolean dashboard) {
         android.widget.ImageButton mode = host.findViewById(R.id.workspace_mode);
         int action = dashboard ? R.string.workspace_panes : R.string.workspace_dashboard;
         mode.setImageResource(dashboard ? R.drawable.ic_dual : R.drawable.ic_dashboard);
         mode.setContentDescription(host.getString(action));
         mode.setTooltipText(host.getString(action));
-        mode.setVisibility(selecting ? View.GONE : View.VISIBLE);
+        mode.setVisibility(!selecting && (dashboard || hasWideHeader()) ? View.VISIBLE : View.GONE);
         host.findViewById(R.id.browser_panes).setVisibility(dashboard ? View.GONE : View.VISIBLE);
         host.findViewById(R.id.dashboard).setVisibility(dashboard ? View.VISIBLE : View.GONE);
         String label = dashboard ? host.getString(R.string.storage_dashboard) : pane.displayPath();

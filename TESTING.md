@@ -43,6 +43,15 @@ The device tests below require a separate Android build.
 
 ## Android smoke tests
 
+- In a folder containing images, videos and a corrupt image, toggle **Show
+  thumbnails** from the browser menu. Check both panes in list and grid
+  mode. Scroll quickly, turn it off while loading and confirm that no stale
+  preview replaces an icon. Restart and verify the setting in File display.
+- Open an HTML file with a CSS hex color and a long line. Scroll in both
+  directions without moving the caret, change the syntax palette and verify
+  the preview shows the current text with JavaScript off by default.
+- Open a local video, seek at either end, switch files and try picture-in-
+  picture on supported devices. Check that returning to the browser stops playback.
 - Revoke access to a test SAF tree and refresh its pane. Expect an error
   instead of a crash or stale entries. Check the other pane is still usable.
 - Open two different folders. Change Sort by in either pane. Verify both update,

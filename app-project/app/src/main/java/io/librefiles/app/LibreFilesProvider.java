@@ -3,6 +3,8 @@ package io.librefiles.app;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.provider.OpenableColumns;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.text.TextUtils;
@@ -64,9 +66,8 @@ public class LibreFilesProvider extends ContentProvider {
     @Override
     public String getType(Uri uri) {
         try {
-            return Util.mimeFor(resolve(uri).getName()) != null
-                    ? Util.mimeFor(resolve(uri).getName())
-                    : "application/octet-stream";
+            String mime = Util.mimeFor(resolve(uri).getName());
+            return mime == null ? "application/octet-stream" : mime;
         } catch (FileNotFoundException e) {
             return "application/octet-stream";
         }
@@ -74,7 +75,23 @@ public class LibreFilesProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {
-        return null; // metadata queries are not needed for VIEW/SEND
+        // Code apps use the display name, not the provider URI, to identify the language.
+        final File file;
+        try {
+            file = resolve(uri);
+        } catch (FileNotFoundException e) {
+            return null;
+        }
+        String[] columns = projection == null
+                ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : projection;
+        MatrixCursor result = new MatrixCursor(columns, 1);
+        Object[] row = new Object[columns.length];
+        for (int i = 0; i < columns.length; i++) {
+            if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = file.getName();
+            else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = file.length();
+        }
+        result.addRow(row);
+        return result;
     }
 
     @Override

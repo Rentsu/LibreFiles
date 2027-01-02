@@ -34,6 +34,7 @@ public class SettingsActivity extends Activity {
         });
         bindToggle(R.id.verify_copies, Prefs.verifyCopies(this));
         bindToggle(R.id.show_hidden, Prefs.showHidden(this));
+        bindToggle(R.id.show_thumbnails, Prefs.showThumbnails(this));
 
         TextView about = findViewById(R.id.about);
         about.setText(getString(R.string.about_text, NativeEngine.engineVersion()));
@@ -177,6 +178,8 @@ public class SettingsActivity extends Activity {
                     Prefs.setVerifyCopies(SettingsActivity.this, enabled);
                 } else if (button.getId() == R.id.show_hidden) {
                     Prefs.setShowHidden(SettingsActivity.this, enabled);
+                } else if (button.getId() == R.id.show_thumbnails) {
+                    Prefs.setShowThumbnails(SettingsActivity.this, enabled);
                 }
             }
         });

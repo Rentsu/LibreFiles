@@ -35,9 +35,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:padding="18dp"
+                    android:paddingHorizontal="@dimen/drawer_inset"
+                    android:paddingVertical="6dp"
                     android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <ImageButton
@@ -52,16 +53,19 @@
             <Button
                 android:id="@+id/drawer_dashboard"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_dashboard"
                 android:text="@string/storage_dashboard" />
 
             <Button
                 android:id="@+id/drawer_internal"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_folder"
                 android:text="@string/internal_storage" />
 
             <Button
                 android:id="@+id/drawer_locations"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_selection_bookmark"
                 android:text="@string/locations" />
 
             <LinearLayout
@@ -74,12 +78,26 @@
             <Button
                 android:id="@+id/drawer_add_storage"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_create"
                 android:text="@string/add_storage" />
 
             <Button
                 android:id="@+id/drawer_access"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_selection_open_with"
                 android:text="@string/folder_access" />
+
+            <Button
+                android:id="@+id/drawer_editor"
+                style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_selection_rename"
+                android:text="@string/ed_editor" />
+
+            <Button
+                android:id="@+id/drawer_trash"
+                style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_selection_delete"
+                android:text="@string/trash" />
 
             <TextView
                 android:id="@+id/drawer_scan_label"
@@ -90,35 +108,34 @@
                 android:id="@+id/drawer_scan_path"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="@dimen/drawer_inset"
                 android:ellipsize="middle"
                 android:maxLines="1"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textColor="?android:attr/textColorSecondary" />
 
             <Button
                 android:id="@+id/drawer_analysis"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_filter"
                 android:text="@string/storage_analysis" />
 
             <Button
                 android:id="@+id/drawer_duplicates"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_selection_copy"
                 android:text="@string/duplicate_finder" />
-
-            <Button
-                android:id="@+id/drawer_trash"
-                style="@style/DrawerItem"
-                android:text="@string/trash" />
 
             <Button
                 android:id="@+id/drawer_tasks"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_file"
                 android:text="@string/queue_tasks" />
 
             <Button
                 android:id="@+id/drawer_settings"
                 style="@style/DrawerItem"
+                android:drawableStart="@drawable/ic_tool"
                 android:text="@string/settings" />
         </LinearLayout>
     </ScrollView>

@@ -1,12 +1,12 @@
 package io.librefiles.app;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.TextWatcher;
 import android.text.style.BackgroundColorSpan;
 import android.view.MenuItem;
@@ -24,13 +24,29 @@ import java.util.concurrent.Future;
 
 /** Bottom search controls. Older results cannot replace a newer query or document. */
 final class FindPanel implements View.OnClickListener {
-    private final Activity host;
+    private final TextEditorActivity host;
     private final EditText body;
     private final View panel;
     private final EditText query;
     private final EditText replacement;
     private final TextView counter;
-    private final int hitColor;
+    private int hitColor;
+
+    private static final class Hit extends BackgroundColorSpan {
+        private final int ink;
+
+        Hit(int color, int ink) {
+            super(color);
+            this.ink = ink;
+        }
+
+        @Override
+        public void updateDrawState(TextPaint paint) {
+            super.updateDrawState(paint);
+            paint.setColor(ink);
+        }
+    }
+
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Future<?> task;
@@ -42,7 +58,7 @@ final class FindPanel implements View.OnClickListener {
     private EditorSearch hits;
     private int current = -1;
 
-    FindPanel(Activity host, EditText body, int color) {
+    FindPanel(TextEditorActivity host, EditText body, int color) {
         this.host = host;
         this.body = body;
         hitColor = color;
@@ -79,6 +95,10 @@ final class FindPanel implements View.OnClickListener {
         });
     }
 
+    void setHitColor(int color) {
+        hitColor = color;
+    }
+
     boolean visible() {
         return panel.getVisibility() == View.VISIBLE;
     }
@@ -86,7 +106,7 @@ final class FindPanel implements View.OnClickListener {
     void open(boolean allowEdit, boolean replace) {
         writable = allowEdit;
         panel.setVisibility(View.VISIBLE);
-        host.findViewById(R.id.ed_symbols).setVisibility(View.GONE);
+        host.updateTitle();
         updateChips();
         host.findViewById(R.id.ed_replace).setVisibility(writable ? View.VISIBLE : View.GONE);
         host.findViewById(R.id.ed_all).setVisibility(writable ? View.VISIBLE : View.GONE);
@@ -109,8 +129,13 @@ final class FindPanel implements View.OnClickListener {
         InputMethodManager input = host.getSystemService(InputMethodManager.class);
         if (input != null) input.hideSoftInputFromWindow(query.getWindowToken(), 0);
         panel.setVisibility(View.GONE);
-        host.findViewById(R.id.ed_symbols).setVisibility(writable ? View.VISIBLE : View.GONE);
+        host.updateTitle();
         body.requestFocus();
+    }
+
+    void resetDocument() {
+        query.setText("");
+        replacement.setText("");
     }
 
     void dispose() {
@@ -125,7 +150,7 @@ final class FindPanel implements View.OnClickListener {
         hits = null;
         current = -1;
         Editable text = body.getText();
-        for (BackgroundColorSpan span : text.getSpans(0, text.length(), BackgroundColorSpan.class)) {
+        for (Hit span : text.getSpans(0, text.length(), Hit.class)) {
             text.removeSpan(span);
         }
         counter.setText("");
@@ -192,7 +217,7 @@ final class FindPanel implements View.OnClickListener {
         Editable text = body.getText();
         for (int i = 0; i < Math.min(hits.count, 512); i++) {
             if (hits.start(i) != hits.end(i)) {
-                text.setSpan(new BackgroundColorSpan(hitColor), hits.start(i), hits.end(i),
+                text.setSpan(new Hit(hitColor, body.getCurrentTextColor()), hits.start(i), hits.end(i),
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }

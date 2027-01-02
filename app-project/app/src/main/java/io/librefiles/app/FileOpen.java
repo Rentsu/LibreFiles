@@ -113,8 +113,10 @@ final class FileOpen {
             case MEDIA:
                 if (type.mime != null && type.mime.startsWith("image/")) {
                     GalleryDialog.open(activity, pane, file.getPath());
-                } else if (type.mime != null && (type.mime.startsWith("audio/") || type.mime.startsWith("video/"))) {
-                    MediaDialog.open(activity, file, type.mime.startsWith("audio/"), new Runnable() {
+                } else if (type.mime != null && type.mime.startsWith("video/")) {
+                    VideoActivity.open(activity, pane, file);
+                } else if (type.mime != null && type.mime.startsWith("audio/")) {
+                    MediaDialog.open(activity, file, true, new Runnable() {
                         @Override public void run() { external(true); }
                     });
                 } else external(false);

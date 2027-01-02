@@ -1,6 +1,7 @@
 package io.librefiles.app;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -84,14 +85,20 @@ public class PaneView extends LinearLayout {
     private String searchRoot = null; // when set, shows search results
 
     private final FileAdapter adapter = new FileAdapter();
+    private FileThumbnails thumbnails;
+    private boolean compact;
     private int rowHeight;
     private int nameSize;
 
-    void refreshDisplay() {
+    void refreshDisplay(FileThumbnails thumbnails) {
+        this.thumbnails = thumbnails;
         int[] heights = {48, 56, 68};
         int[] sizes = {14, 15, 16, 18};
-        rowHeight = Icons.dp(getContext(), heights[Prefs.listDensity(getContext())]);
+        int density = Prefs.listDensity(getContext());
+        compact = density == 0;
+        rowHeight = Icons.dp(getContext(), heights[density]);
         nameSize = sizes[Prefs.listFont(getContext())];
+        updateFooterVisibility();
         adapter.notifyDataSetChanged();
     }
 
@@ -167,7 +174,7 @@ public class PaneView extends LinearLayout {
         };
         listView.setOnItemLongClickListener(hold);
         gridView.setOnItemLongClickListener(hold);
-        refreshDisplay();
+        refreshDisplay(null);
         setViewMode(Prefs.gridMode(getContext()), false);
     }
 
@@ -350,6 +357,13 @@ public class PaneView extends LinearLayout {
         return true;
     }
 
+    private void updateFooterVisibility() {
+        // Keep transient messages and non-local counts that are not in the browser header.
+        boolean redundant = compact && listingReady && !isShowingSearch()
+                && !isFilterOpen() && !isArchive() && PaneTransfer.isLocal(cwd);
+        footer.setVisibility(redundant ? GONE : VISIBLE);
+    }
+
     private void updateVisible() {
         listingRevision++;
         swipe.reset();
@@ -366,6 +380,7 @@ public class PaneView extends LinearLayout {
                         R.string.filtered_count, visible.size(), entries.size()));
             }
         }
+        updateFooterVisibility();
         adapter.notifyDataSetChanged();
         if (listener != null) {
             listener.onListingChanged(this);
@@ -442,6 +457,7 @@ public class PaneView extends LinearLayout {
         cwd = LOCATION_ROOT + "search";
         adapter.notifyDataSetChanged();
         footer.setText(getContext().getString(R.string.search_results_footer, results.size(), scanned));
+        updateFooterVisibility();
         showEmptyMessage(results.isEmpty(), true);
         if (listener != null) {
             listener.onListingChanged(this);
@@ -813,9 +829,18 @@ public class PaneView extends LinearLayout {
             TextView name = row.findViewById(R.id.row_name);
             TextView meta = row.findViewById(R.id.row_meta);
             View check = row.findViewById(R.id.row_check);
-            if (parent != gridView) row.setMinimumHeight(rowHeight);
+            if (parent != gridView) {
+                row.setMinimumHeight(rowHeight);
+                name.setMaxLines(compact ? 1 : 2);
+                name.setEllipsize(compact ? TextUtils.TruncateAt.MIDDLE : TextUtils.TruncateAt.END);
+            }
             name.setTextSize(nameSize);
             Icons.bindFile(icon, e);
+            ImageView preview = row.findViewById(R.id.row_preview);
+            FileThumbnails.reset(preview);
+            if (thumbnails != null && getVisibility() == VISIBLE) {
+                thumbnails.bind(icon, preview, e, parent == gridView);
+            }
             name.setText(isShowingSearch() && ArchiveFolder.isLocation(e.path)
                     ? ArchiveFolder.displayPath(e.path) : e.name);
             StringBuilder m = new StringBuilder();

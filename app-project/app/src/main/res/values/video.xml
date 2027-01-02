@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="video_canvas">#000000</color>
+    <color name="video_ink">#FFFFFFFF</color>
+    <color name="video_glass">#C7071016</color>
+    <color name="video_track">#B3FFFFFF</color>
+    <color name="video_accent">#B9F3EB</color>
+    <color name="video_on_accent">#0C2525</color>
+
+    <style name="Theme.LibreFiles.Video" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/video_canvas</item>
+        <item name="android:colorBackground">@color/video_canvas</item>
+        <item name="android:textColorPrimary">@color/video_ink</item>
+        <item name="android:colorAccent">@color/video_accent</item>
+        <item name="android:statusBarColor">@color/video_canvas</item>
+        <item name="android:navigationBarColor">@color/video_canvas</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="VideoControl">
+        <item name="android:layout_width">@dimen/touch_target</item>
+        <item name="android:layout_height">@dimen/touch_target</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/video_ink</item>
+    </style>
+
+    <style name="VideoSide" parent="VideoControl">
+        <item name="android:background">@drawable/video_side</item>
+    </style>
+
+    <style name="VideoTime">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/video_ink</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <string name="video_previous">Previous video</string>
+    <string name="video_next">Next video</string>
+    <string name="video_back_ten">Back 10 seconds</string>
+    <string name="video_forward_fifteen">Forward 15 seconds</string>
+    <string name="video_lock">Lock playback controls</string>
+    <string name="video_unlock">Unlock playback controls</string>
+    <string name="video_locked">Controls locked. Tap the lock to unlock.</string>
+    <string name="video_rotate">Switch orientation</string>
+    <string name="video_options">Playback options</string>
+    <string name="video_pip">Picture-in-picture</string>
+    <string name="video_pip_unavailable">Picture-in-picture is unavailable or disabled.</string>
+    <string name="video_cast">Open Android Cast settings</string>
+    <string name="video_cast_unavailable">Cast settings are unavailable on this device.</string>
+    <string name="video_replay">Replay</string>
+    <string name="video_show_controls">Show playback controls</string>
+    <string name="video_hide_controls">Hide playback controls</string>
+    <string name="video_speed">Playback speed</string>
+    <string name="video_speed_error">This video does not support speed changes.</string>
+    <string name="video_failed">Unable to play this video. The file may be damaged or the codec unsupported.</string>
+    <string name="video_invalid">This file is unavailable or is not a video.</string>
+    <string name="video_retry">Retry</string>
+    <string name="video_unknown_time">--:--</string>
+    <string name="video_zero_time">00:00</string>
+    <string name="video_rate">%1$.2f×</string>
+</resources>

@@ -31,6 +31,12 @@ librefiles/
 - **Navigation:** per-pane history and filters, bookmarks, storage overview,
   search, directory comparisons and compact list or grid views. Natural sort
   ignores surrounding spaces in the sort key, not in the actual filename.
+- **Thumbnails:** enable **Show thumbnails** from the browser menu or
+  Settings → File display. Both panes share the setting and a memory-only
+  cache. Images and supported videos load in the background in list or
+  grid mode. The default is off. Archive entries and unsupported files keep
+  their icons. Video thumbnails require Android 8.1 or later, and document
+  provider thumbnails require Android 10 or later and provider support.
 - **Files:** create, rename, batch rename, copy, move and delete, with a
   recoverable Trash for supported internal storage. File operations guard
   Android directories, links and backup sidecars. SAF uses user-selected trees;
@@ -53,6 +59,12 @@ librefiles/
   find and replace, encoding and line-ending controls. Save an editable text
   file through a verified .rbs snapshot. Large files use bounded previews.
   The paged hex viewer limits editing to eligible binary files.
+- **Editor appearance:** choose a syntax palette independently of the app
+  theme. CSS colors are shown inline, including styles in HTML. The editor
+  supports horizontal and vertical scrolling, cursor position and optional
+  symbol shortcuts. Local HTML preview starts with scripts disabled.
+- **Video:** play local files in pane order with seeking, speed controls and
+  picture-in-picture on compatible devices.
 - **Tools:** checksums, storage analysis, duplicate finder, file properties,
   read-only APK metadata, media and document previews, text comparison and
   SQLite browsing. Light, Dark, True OLED and System themes plus six additional

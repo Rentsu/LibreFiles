@@ -22,6 +22,15 @@
             android:importantForAccessibility="no" />
 
         <ImageView
+            android:id="@+id/row_preview"
+            android:layout_width="@dimen/file_grid_icon_size"
+            android:layout_height="@dimen/file_grid_icon_size"
+            android:layout_gravity="center"
+            android:scaleType="centerCrop"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
+
+        <ImageView
             android:id="@+id/row_check"
             android:layout_width="20dp"
             android:layout_height="20dp"

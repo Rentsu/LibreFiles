@@ -25,6 +25,7 @@ final class Ops {
 JAVA
 
 "${compiler[@]}" -d "$OUT" "$JAVA"/engine/*.java "$JAVA"/{AndroidXml,XmlSyntax,EditorHistory,EditorSearch,LineIndex}.java \
+    "$JAVA"/{DeletePlan,SourceAction,CssSyntax,EditorScroll,PreviewPage,VideoPlayback}.java \
     "$JAVA"/{FileFormat,FileSafety,SafeWrite,TextDocument,SafeArchive,HexPage,ArchiveFolder}.java \
     "$JAVA"/{SortOrder,PaneTransfer,FolderFilter,FolderPath,FileChecksum,FolderComparison}.java \
     "$JAVA"/{TrashStore,NamePattern,SearchOptions,ListingExport,LineDiff,PreviewText,FileCipher}.java \
@@ -33,6 +34,6 @@ JAVA
 
 python3 "$TESTS/make-fixtures.py"
 for suite in FolderFilterTest NavigationTest CompactTest TransferTest FlowTests SafeTests \
-        EditorTests PlayTests PhaseTests WorkspaceTests ZipExtractTests DirectExtractTests; do
+        EditorTests PlayTests PhaseTests WorkspaceTests ZipExtractTests DirectExtractTests ViewerTests; do
     java -cp "$OUT" "io.librefiles.app.$suite"
 done

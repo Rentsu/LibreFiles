@@ -78,6 +78,11 @@
         android:checkable="true"
         android:showAsAction="never" />
     <item
+        android:id="@+id/menu_thumbnails"
+        android:title="@string/show_thumbnails"
+        android:checkable="true"
+        android:showAsAction="never" />
+    <item
         android:id="@+id/menu_hidden"
         android:title="@string/show_hidden"
         android:checkable="true"

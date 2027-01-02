@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="ed_palette_list">
+        <item>@array/ed_palette_a11y</item>
+        <item>@array/ed_palette_arduino</item>
+        <item>@array/ed_palette_atom</item>
+        <item>@array/ed_palette_docco</item>
+        <item>@array/ed_palette_github</item>
+        <item>@array/ed_palette_google</item>
+        <item>@array/ed_palette_gruvbox</item>
+        <item>@array/ed_palette_idea</item>
+        <item>@array/ed_palette_intellij</item>
+        <item>@array/ed_palette_magula</item>
+        <item>@array/ed_palette_one</item>
+        <item>@array/ed_palette_panda</item>
+        <item>@array/ed_palette_qt</item>
+        <item>@array/ed_palette_rose</item>
+        <item>@array/ed_palette_router</item>
+        <item>@array/ed_palette_solar</item>
+        <item>@array/ed_palette_stack</item>
+        <item>@array/ed_palette_tokyo</item>
+        <item>@array/ed_palette_tomorrow</item>
+        <item>@array/ed_palette_studio</item>
+        <item>@array/ed_palette_xcode</item>
+        <item>@array/ed_palette_cave</item>
+        <item>@array/ed_palette_dune</item>
+        <item>@array/ed_palette_estuary</item>
+        <item>@array/ed_palette_forest</item>
+        <item>@array/ed_palette_heath</item>
+        <item>@array/ed_palette_lakeside</item>
+        <item>@array/ed_palette_plateau</item>
+        <item>@array/ed_palette_savanna</item>
+        <item>@array/ed_palette_seaside</item>
+        <item>@array/ed_palette_sulphur</item>
+    </array>
+
+    <!-- Label, paper, ink, tag, attribute, prefix, value, comment, number, line, search, selection. -->
+    <array name="ed_palette_a11y">
+        <item>A11y Light</item>
+        <item>#FEFEFE</item>
+        <item>#202124</item>
+        <item>#713494</item>
+        <item>#005693</item>
+        <item>#713494</item>
+        <item>#036449</item>
+        <item>#536172</item>
+        <item>#954600</item>
+        <item>#E7F1F6</item>
+        <item>#FEEDC1</item>
+        <item>#CBE4F9</item>
+    </array>
+    <array name="ed_palette_arduino">
+        <item>Arduino Light</item>
+        <item>#FBFEFF</item>
+        <item>#24363B</item>
+        <item>#006E73</item>
+        <item>#00647F</item>
+        <item>#914300</item>
+        <item>#21642F</item>
+        <item>#4D6970</item>
+        <item>#9F4C00</item>
+        <item>#E4F1F7</item>
+        <item>#FCEDC2</item>
+        <item>#CDE6FA</item>
+    </array>
+    <array name="ed_palette_atom">
+        <item>Atom One</item>
+        <item>#282C34</item>
+        <item>#ABB2BF</item>
+        <item>#C678DD</item>
+        <item>#61AFEF</item>
+        <item>#56B6C2</item>
+        <item>#98C379</item>
+        <item>#9AA4B6</item>
+        <item>#D19A66</item>
+        <item>#2A2F38</item>
+        <item>#2C2F33</item>
+        <item>#292E38</item>
+    </array>
+    <array name="ed_palette_docco">
+        <item>Docco</item>
+        <item>#F8F8FF</item>
+        <item>#252838</item>
+        <item>#1E4682</item>
+        <item>#006067</item>
+        <item>#84384D</item>
+        <item>#007347</item>
+        <item>#59617A</item>
+        <item>#97431B</item>
+        <item>#E2ECF7</item>
+        <item>#FAE9C2</item>
+        <item>#CFE4FB</item>
+    </array>
+    <array name="ed_palette_github">
+        <item>GitHub</item>
+        <item>#FFFFFF</item>
+        <item>#24292F</item>
+        <item>#CF222E</item>
+        <item>#0550AE</item>
+        <item>#6639BA</item>
+        <item>#0A3069</item>
+        <item>#57606A</item>
+        <item>#953800</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#E0EFFC</item>
+    </array>
+    <array name="ed_palette_google">
+        <item>Google</item>
+        <item>#FFFFFF</item>
+        <item>#202124</item>
+        <item>#185ABC</item>
+        <item>#1558A7</item>
+        <item>#8D2B64</item>
+        <item>#137333</item>
+        <item>#5F6368</item>
+        <item>#B3261E</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#CCE5FA</item>
+    </array>
+    <array name="ed_palette_gruvbox">
+        <item>Gruvbox</item>
+        <item>#282828</item>
+        <item>#EBDCB2</item>
+        <item>#FB8362</item>
+        <item>#83AFC5</item>
+        <item>#D3869B</item>
+        <item>#B8BB26</item>
+        <item>#AFA695</item>
+        <item>#FEAE44</item>
+        <item>#303437</item>
+        <item>#373225</item>
+        <item>#2C343B</item>
+    </array>
+    <array name="ed_palette_idea">
+        <item>IDEA</item>
+        <item>#F6F6F6</item>
+        <item>#212121</item>
+        <item>#000080</item>
+        <item>#664A9A</item>
+        <item>#8C3B78</item>
+        <item>#006A20</item>
+        <item>#566269</item>
+        <item>#20559F</item>
+        <item>#E0EAEF</item>
+        <item>#F8E7BB</item>
+        <item>#C7DFF3</item>
+    </array>
+    <array name="ed_palette_intellij">
+        <item>IntelliJ Light</item>
+        <item>#FFFFFF</item>
+        <item>#080808</item>
+        <item>#0033A2</item>
+        <item>#800072</item>
+        <item>#633400</item>
+        <item>#067D17</item>
+        <item>#60666F</item>
+        <item>#285CB3</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#E2F0FC</item>
+    </array>
+    <array name="ed_palette_magula">
+        <item>Magula</item>
+        <item>#F4F7FF</item>
+        <item>#181F3A</item>
+        <item>#913638</item>
+        <item>#064E7D</item>
+        <item>#733794</item>
+        <item>#166644</item>
+        <item>#4C596F</item>
+        <item>#843F16</item>
+        <item>#DEEBF7</item>
+        <item>#F7E8C2</item>
+        <item>#C3DFFA</item>
+    </array>
+    <array name="ed_palette_one">
+        <item>One Light</item>
+        <item>#FAFAFA</item>
+        <item>#323640</item>
+        <item>#A626A4</item>
+        <item>#235DB2</item>
+        <item>#904313</item>
+        <item>#386D1D</item>
+        <item>#5D6571</item>
+        <item>#984512</item>
+        <item>#E4EDF2</item>
+        <item>#FBEABE</item>
+        <item>#D1E5F7</item>
+    </array>
+    <array name="ed_palette_panda">
+        <item>Panda Syntax Light</item>
+        <item>#F6F7F9</item>
+        <item>#272938</item>
+        <item>#9B2255</item>
+        <item>#006580</item>
+        <item>#6B4A92</item>
+        <item>#267038</item>
+        <item>#5E6376</item>
+        <item>#954300</item>
+        <item>#E0EBF1</item>
+        <item>#F8E8BD</item>
+        <item>#D0E4F6</item>
+    </array>
+    <array name="ed_palette_qt">
+        <item>Qt Creator Light</item>
+        <item>#FFFFFF</item>
+        <item>#202029</item>
+        <item>#803A00</item>
+        <item>#0039A2</item>
+        <item>#7B3385</item>
+        <item>#007000</item>
+        <item>#576861</item>
+        <item>#95236A</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#CEE6FA</item>
+    </array>
+    <array name="ed_palette_rose">
+        <item>Rose Pine Dawn</item>
+        <item>#FAF4ED</item>
+        <item>#575279</item>
+        <item>#B33457</item>
+        <item>#266577</item>
+        <item>#714585</item>
+        <item>#34716E</item>
+        <item>#665F75</item>
+        <item>#915000</item>
+        <item>#E6E9E7</item>
+        <item>#FBE6B4</item>
+        <item>#E2E9EC</item>
+    </array>
+    <array name="ed_palette_router">
+        <item>RouterOS</item>
+        <item>#F6F9F6</item>
+        <item>#192823</item>
+        <item>#813600</item>
+        <item>#14549F</item>
+        <item>#6B3C7B</item>
+        <item>#166641</item>
+        <item>#536961</item>
+        <item>#8B3B20</item>
+        <item>#E0EDEF</item>
+        <item>#F8EABB</item>
+        <item>#D0E6F3</item>
+    </array>
+    <array name="ed_palette_solar">
+        <item>Solarized</item>
+        <item>#FDF6E3</item>
+        <item>#34474C</item>
+        <item>#006195</item>
+        <item>#116675</item>
+        <item>#684395</item>
+        <item>#036B5D</item>
+        <item>#566C73</item>
+        <item>#973D0B</item>
+        <item>#E9EBDE</item>
+        <item>#FDE8AF</item>
+        <item>#E7ECE4</item>
+    </array>
+    <array name="ed_palette_stack">
+        <item>Stack Overflow Light</item>
+        <item>#FFFFFF</item>
+        <item>#232629</item>
+        <item>#7B3294</item>
+        <item>#0756A5</item>
+        <item>#873241</item>
+        <item>#226425</item>
+        <item>#57636D</item>
+        <item>#9C4500</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#CCE5FA</item>
+    </array>
+    <array name="ed_palette_tokyo">
+        <item>Tokyo Night</item>
+        <item>#1A1B26</item>
+        <item>#C0CAF5</item>
+        <item>#BB9AF7</item>
+        <item>#7AA2F7</item>
+        <item>#7DCFFF</item>
+        <item>#9ECE6A</item>
+        <item>#939DC4</item>
+        <item>#FF9E64</item>
+        <item>#262B39</item>
+        <item>#3F3420</item>
+        <item>#25364F</item>
+    </array>
+    <array name="ed_palette_tomorrow">
+        <item>Tomorrow</item>
+        <item>#FFFFFF</item>
+        <item>#30363A</item>
+        <item>#83487E</item>
+        <item>#365FA2</item>
+        <item>#7B3E35</item>
+        <item>#426B05</item>
+        <item>#586267</item>
+        <item>#9F4400</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#CCE5FA</item>
+    </array>
+    <array name="ed_palette_studio">
+        <item>Visual Studio Light</item>
+        <item>#FFFFFF</item>
+        <item>#1E1E1E</item>
+        <item>#0000A0</item>
+        <item>#045588</item>
+        <item>#85266B</item>
+        <item>#A31515</item>
+        <item>#08742B</item>
+        <item>#155B4A</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#CCE5FA</item>
+    </array>
+    <array name="ed_palette_xcode">
+        <item>XCode</item>
+        <item>#FFFFFF</item>
+        <item>#15151D</item>
+        <item>#982582</item>
+        <item>#085476</item>
+        <item>#544099</item>
+        <item>#A12613</item>
+        <item>#536674</item>
+        <item>#2630B3</item>
+        <item>#E8F2F7</item>
+        <item>#FFEEC2</item>
+        <item>#CCE5FA</item>
+    </array>
+    <array name="ed_palette_cave">
+        <item>Atelier Cave</item>
+        <item>#19171C</item>
+        <item>#E2DFE7</item>
+        <item>#F98C8D</item>
+        <item>#A8B9FC</item>
+        <item>#D5A4F8</item>
+        <item>#9FC681</item>
+        <item>#ACA6B5</item>
+        <item>#FFB377</item>
+        <item>#252830</item>
+        <item>#453617</item>
+        <item>#273950</item>
+    </array>
+    <array name="ed_palette_dune">
+        <item>Atelier Dune</item>
+        <item>#20201D</item>
+        <item>#E8E4CF</item>
+        <item>#F28D76</item>
+        <item>#8AC5CB</item>
+        <item>#C8A1EB</item>
+        <item>#C7CD77</item>
+        <item>#A9A899</item>
+        <item>#E0AE61</item>
+        <item>#2C3031</item>
+        <item>#463A18</item>
+        <item>#2C3E4F</item>
+    </array>
+    <array name="ed_palette_estuary">
+        <item>Atelier Estuary</item>
+        <item>#20221E</item>
+        <item>#E7E8D8</item>
+        <item>#F18F75</item>
+        <item>#8EC7EA</item>
+        <item>#DBADD9</item>
+        <item>#B4C879</item>
+        <item>#A4AC9D</item>
+        <item>#F0B265</item>
+        <item>#2C3232</item>
+        <item>#483D19</item>
+        <item>#2C4050</item>
+    </array>
+    <array name="ed_palette_forest">
+        <item>Atelier Forest</item>
+        <item>#1B1918</item>
+        <item>#E6E2DF</item>
+        <item>#F78D83</item>
+        <item>#85C0E0</item>
+        <item>#D1A5E7</item>
+        <item>#96C97F</item>
+        <item>#ABA59D</item>
+        <item>#EBAF71</item>
+        <item>#272A2C</item>
+        <item>#463713</item>
+        <item>#293A4D</item>
+    </array>
+    <array name="ed_palette_heath">
+        <item>Atelier Heath</item>
+        <item>#1B181B</item>
+        <item>#E8DFE8</item>
+        <item>#F189A1</item>
+        <item>#96BCF0</item>
+        <item>#D7A0E2</item>
+        <item>#A6C897</item>
+        <item>#A9A0B1</item>
+        <item>#F7AD86</item>
+        <item>#27292F</item>
+        <item>#463716</item>
+        <item>#29394F</item>
+    </array>
+    <array name="ed_palette_lakeside">
+        <item>Atelier Lakeside</item>
+        <item>#161B1D</item>
+        <item>#E2E9EB</item>
+        <item>#F29C93</item>
+        <item>#7FC4F2</item>
+        <item>#C1B4FA</item>
+        <item>#96CFB0</item>
+        <item>#A1AAB1</item>
+        <item>#F99966</item>
+        <item>#222B31</item>
+        <item>#423917</item>
+        <item>#253C51</item>
+    </array>
+    <array name="ed_palette_plateau">
+        <item>Atelier Plateau</item>
+        <item>#1B1818</item>
+        <item>#E9E3E3</item>
+        <item>#EF9692</item>
+        <item>#8ABCDB</item>
+        <item>#D6A8E2</item>
+        <item>#AEC575</item>
+        <item>#AEA6A4</item>
+        <item>#E6AF77</item>
+        <item>#27292C</item>
+        <item>#463713</item>
+        <item>#29394D</item>
+    </array>
+    <array name="ed_palette_savanna">
+        <item>Atelier Savanna</item>
+        <item>#171C19</item>
+        <item>#E0E9E1</item>
+        <item>#EF908F</item>
+        <item>#80C3DF</item>
+        <item>#CDACE9</item>
+        <item>#B8C377</item>
+        <item>#98AA9F</item>
+        <item>#EAB676</item>
+        <item>#232C2D</item>
+        <item>#433A14</item>
+        <item>#253C4E</item>
+    </array>
+    <array name="ed_palette_seaside">
+        <item>Atelier Seaside</item>
+        <item>#131513</item>
+        <item>#E5EFE5</item>
+        <item>#FF8796</item>
+        <item>#85CADA</item>
+        <item>#D8A8F3</item>
+        <item>#94CD9D</item>
+        <item>#9DAFA1</item>
+        <item>#F0A97B</item>
+        <item>#202628</item>
+        <item>#40340F</item>
+        <item>#223749</item>
+    </array>
+    <array name="ed_palette_sulphur">
+        <item>Atelier Sulphurpool</item>
+        <item>#202746</item>
+        <item>#F1F2F8</item>
+        <item>#F08C99</item>
+        <item>#9EB1FF</item>
+        <item>#CA9FEF</item>
+        <item>#B0CE74</item>
+        <item>#A8B0CF</item>
+        <item>#F9B183</item>
+        <item>#2C3656</item>
+        <item>#413D3C</item>
+        <item>#293D65</item>
+    </array>
+</resources>
